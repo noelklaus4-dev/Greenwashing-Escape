@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pure Earth HQ Breakout — Photoreal Edition (Level 1 + 2)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{--bg:#0d1711;--paper:#f5ebd0;--ink:#162c1e;--mut:#55684e;--g:#2b8a4b;--g2:#19542e;--red:#b3261e;--line:#c7b476;--btn:#fff;--field:#fffcf0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#0a110d;font:15px/1.48 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0 0 8px;line-height:1.15}h1{font-size:2rem;font-weight:800}h2{font-size:1.32rem}
+.card{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px 8px 20px 8px;padding:18px;box-shadow:0 14px 40px rgba(0,0,0,.65)}
+.mut{color:var(--mut);font-size:.88rem}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--g2);color:#fff;font:700 .98rem system-ui,sans-serif;padding:12px 14px;margin-top:10px;cursor:pointer;transition:transform .1s,filter .15s}
+.btn:hover:not(:disabled){filter:brightness(1.12)}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.alt{background:var(--btn);color:var(--ink);border:2px solid var(--line)}
+
+/* HUD Top Left */
+#hud{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;gap:6px;flex-direction:column;align-items:flex-start;z-index:4;max-width:calc(100% - 210px)}
+.hud-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{background:rgba(24,32,26,.88);color:#ecfdf5;border:1px solid rgba(110,231,183,.35);backdrop-filter:blur(6px);border-radius:14px;padding:4px 11px;font-size:.82rem;box-shadow:0 3px 10px rgba(0,0,0,.4);font-weight:600}
+.chip.timer{font-family:'JetBrains Mono',monospace;color:#fde68a;border-color:rgba(251,191,36,.45)}
+.chip.timer.low{color:#fca5a5;border-color:#ef4444;animation:pulseRed 1s infinite alternate}
+.hud-btn{background:rgba(28,94,52,.92);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:4px 10px;font-size:.78rem;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.hud-btn:hover{filter:brightness(1.15)}
+.hud-btn:active{transform:scale(.96)}
+
+/* HUD Top Right & Blinking Clue Tracker */
+#top-right[hidden]{display:none}
+#top-right{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#cf{background:var(--g2);color:#fff;border:2px solid rgba(255,255,255,.28);border-radius:16px;padding:8px 14px;font:700 .9rem system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer}
+#clue-tracker{background:rgba(20,18,12,.94);color:#fff;border:2px solid #f59e0b;border-radius:14px;padding:8px 12px;font-size:.8rem;max-width:235px;cursor:pointer;box-shadow:0 0 16px rgba(245,158,11,.55);animation:pulseClue 1.6s infinite alternate}
+#clue-tracker.urgent{border-color:#ef4444;box-shadow:0 0 20px rgba(239,68,68,.8);animation:pulseRed 1s infinite alternate}
+#clue-tracker .ct-head{display:flex;align-items:center;gap:6px;font-weight:800;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:#fbbf24}
+#clue-tracker.urgent .ct-head{color:#f87171}
+#clue-tracker .dot{width:8px;height:8px;border-radius:50%;background:#fbbf24;display:inline-block}
+#clue-tracker.urgent .dot{background:#ef4444}
+#clue-tracker .ct-body{margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:.82rem;line-height:1.3;color:#fef3c7}
+#clue-tracker .ct-sub{font-family:system-ui,sans-serif;font-size:.7rem;color:#cbd5e1;margin-top:3px}
+@keyframes pulseClue{from{box-shadow:0 0 6px rgba(245,158,11,.35);transform:scale(1)}to{box-shadow:0 0 18px rgba(245,158,11,.85);transform:scale(1.02)}}
+@keyframes pulseRed{from{box-shadow:0 0 6px rgba(239,68,68,.45);transform:scale(1)}to{box-shadow:0 0 22px rgba(239,68,68,.95);transform:scale(1.03)}}
+
+/* Crosshair in First-Person Mode */
+#crosshair{position:fixed;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid rgba(255,255,255,.75);border-radius:50%;pointer-events:none;z-index:3;box-shadow:0 0 6px rgba(0,0,0,.6)}
+
+#game-menu[hidden]{display:none}
+#game-menu{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 52px);z-index:7;width:190px;padding:10px;box-sizing:border-box;border:1px solid rgba(255,255,255,.25);border-radius:14px;background:rgba(15,28,20,.96);box-shadow:0 12px 32px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:6px}
+#game-menu .hud-btn{width:100%;text-align:left;padding:9px 11px;font-size:.84rem}
+#game-menu .menu-title{color:#fbbf24;font-size:.67rem;font-weight:800;letter-spacing:.12em;padding:2px 4px 3px}
+.menu-toggle{font-size:1.1rem!important;min-width:42px;line-height:1.1}
+
+/* Right-side touch look control for mobile first-person play */
+#lookpad{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:126px;height:126px;border-radius:50%;background:rgba(15,23,42,.25);border:2px solid rgba(255,255,255,.55);touch-action:none;z-index:4;display:none;box-shadow:0 3px 12px rgba(0,0,0,.4)}
+#lookpad .look-label{position:absolute;left:0;right:0;top:8px;text-align:center;font-size:.62rem;letter-spacing:.12em;color:#fff;text-shadow:0 1px 4px #000;font-weight:800;pointer-events:none}
+#lookknob{position:absolute;left:38px;top:42px;width:48px;height:48px;border-radius:50%;background:rgba(96,165,250,.85);border:1px solid rgba(255,255,255,.7);pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+body.fp-mode #lookpad{display:block}
+body.fp-mode #act{bottom:calc(env(safe-area-inset-bottom,0px) + 164px)}
+@media(max-width:540px){body.fp-mode #act{bottom:calc(env(safe-area-inset-bottom,0px) + 158px)}}
+
+/* Floating Toast */
+#toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%) translateY(-20px);background:#12261a;color:#fde047;border:2px solid #facc15;padding:8px 18px;border-radius:24px;font-weight:700;font-size:.9rem;z-index:12;opacity:0;pointer-events:none;transition:all .3s;box-shadow:0 8px 24px rgba(0,0,0,.6);text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Controls */
+#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:126px;height:126px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.55);touch-action:none;z-index:4}
+#knob{position:absolute;left:33px;top:33px;width:60px;height:60px;border-radius:50%;background:rgba(28,94,52,.92);pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+#act{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:4;display:none;border:0;border-radius:40px;padding:15px 22px;font:800 1rem system-ui,sans-serif;background:#ffd23f;color:#17301f;box-shadow:0 6px 20px rgba(0,0,0,.55);cursor:pointer;animation:bob 1.2s infinite ease-in-out}
+#act.done-act{background:#a7f3d0;color:#064e3b;animation:none}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+/* Overlays */
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;z-index:9;background:rgba(6,12,9,.74);backdrop-filter:blur(3px)}
+.ov.zoom-mode{background:rgba(4,9,6,.32);backdrop-filter:none;align-items:flex-end;padding-bottom:22px}
+.ov .card{max-width:495px;width:100%;max-height:85vh;overflow:auto;touch-action:pan-y;user-select:text}
+.x{float:right;background:none;border:0;font-size:1.5rem;color:var(--ink);cursor:pointer;line-height:1}
+
+/* Realistic Laptop OS Screen */
+.laptop-frame{background:#0f172a;border:4px solid #334155;border-radius:14px;overflow:hidden;color:#f8fafc;box-shadow:0 24px 60px rgba(0,0,0,.85);max-width:520px;width:100%;user-select:text}
+.laptop-bar{background:#1e293b;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #334155;font-size:.8rem;color:#94a3b8}
+.laptop-dots{display:flex;gap:6px}.laptop-dots span{width:10px;height:10px;border-radius:50%;display:inline-block}
+.laptop-screen{padding:18px;background:radial-gradient(circle at top right,#16382b,#0b1120);min-height:230px}
+.laptop-screen input{background:#090d16;border:2px solid #34d399;color:#fff;font-family:'JetBrains Mono',monospace;letter-spacing:.12em;text-align:center;font-size:1.08rem}
+.email-box{background:#f8fafc;color:#0f172a;border-radius:8px;padding:14px;margin-top:10px;font-size:.9rem;border-left:5px solid #10b981}
+.email-meta{font-size:.78rem;color:#475569;border-bottom:1px solid #cbd5e1;padding-bottom:6px;margin-bottom:8px}
+
+/* Tactile Keypad & Breakout Box Dials */
+.keypad-box{background:#1e293b;border:3px solid #475569;border-radius:14px;padding:14px;color:#fff;margin-top:8px}
+.led-disp{background:#050a07;border:2px solid #334155;border-radius:8px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:1.6rem;letter-spacing:.35em;text-align:center;color:#34d399;text-shadow:0 0 10px rgba(52,211,153,.7);margin-bottom:10px}
+.kp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kp-btn{background:#334155;color:#fff;border:1px solid #64748b;border-radius:10px;padding:12px;font:700 1.15rem 'JetBrains Mono',monospace;cursor:pointer;box-shadow:0 3px 0 #0f172a}
+.kp-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0f172a}
+.kp-btn.ok{background:#15803d;border-color:#22c55e}
+.kp-btn.clr{background:#991b1b;border-color:#ef4444}
+
+.dials{display:flex;justify-content:center;gap:10px;margin:12px 0}
+.dial{background:#1e293b;color:#f8fafc;border:2px solid #94a3b8;border-radius:10px;width:54px;text-align:center;padding:6px 0;font-family:'JetBrains Mono',monospace}
+.dial button{background:none;border:0;color:#fbbf24;font-size:1.1rem;cursor:pointer;display:block;width:100%;padding:2px 0}
+.dial div{font-size:1.5rem;font-weight:800;padding:4px 0}
+
+/* Puzzle Elements */
+.w{display:inline-block;border:2px solid var(--line);border-radius:10px;padding:2px 9px;margin:2px;background:var(--btn);color:var(--ink);font:inherit;cursor:pointer;transition:all .15s}
+.w.sel{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
+.w:disabled{opacity:1;cursor:default}
+select,input[type=text],input[type=number]{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--field);color:var(--ink);margin-top:6px}
+table{width:100%;border-collapse:collapse;background:var(--field);margin:8px 0}td,th{border:1px solid var(--line);padding:6px;text-align:left}
+.mail{background:var(--field);border-left:4px solid var(--g);padding:10px;border-radius:4px;margin:8px 0}
+.bad{color:var(--red);font-weight:700}.good{color:var(--g2);font-weight:700}
+.stamp{display:inline-block;border:3px solid var(--red);color:var(--red);border-radius:8px;padding:2px 10px;font:800 1.02rem Fraunces,Georgia,serif;transform:rotate(-5deg)}
+.stamp.green{border-color:var(--g2);color:var(--g2)}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;background:var(--g);transition:width .4s}
+ul.t{list-style:none;padding:0;margin:0}ul.t li{padding:3px 0}
+#flash{position:fixed;inset:0;background:#fff;z-index:8;pointer-events:none;animation:fl 3s ease forwards}
+@keyframes fl{to{opacity:0}}
+#clue-tracker.locked{animation:none;border-color:#64748b;box-shadow:none;opacity:.88}
+#clue-tracker.locked .ct-head{color:#94a3b8}#clue-tracker.locked .dot{background:#64748b}
+</style>
+</head>
+<body>
+
+<div id="hud" hidden>
+  <div class="hud-row">
+    <span class="chip timer" id="htimer">⏱️ 15:00</span>
+    <button class="hud-btn menu-toggle" id="menu-btn" aria-label="Open game menu" onclick="toggleMenu()">☰</button>
+    <button class="hud-btn" id="uv-btn" onclick="toggleUV()" hidden>🔦 UV off</button>
+  </div>
+  <span class="chip" id="h1">Items: empty</span>
+  <span class="chip" id="h2">Exit Code: _ _ _ _</span>
+</div>
+
+<div id="top-right" hidden>
+  <button id="cf" onclick="casefile()">📋 Case file 0/11</button>
+  <div id="clue-tracker" hidden onclick="requestHint()">
+    <div class="ct-head"><span class="dot"></span><span id="ct-title">ACTIVE CLUE</span></div>
+    <div class="ct-body" id="ct-body">...</div>
+    <div class="ct-sub"></div>
+  </div>
+</div>
+<div id="game-menu" hidden>
+  <div class="menu-title">GAME MENU</div>
+  <button class="hud-btn" id="cam-btn" onclick="toggleCam()">👁️ Ego-View</button>
+  <button class="hud-btn" onclick="zoomStep(-2.6);closeMenu()">🔍 Zoom In</button>
+  <button class="hud-btn" onclick="zoomStep(2.8);closeMenu()">🔎 Zoom Out</button>
+  <button class="hud-btn" id="ov-btn" onclick="toggleRoomOverview()">🏢 Whole Room</button>
+  <button class="hud-btn" id="snd-btn" onclick="toggleSound()">🔊 Sound</button>
+  <button class="hud-btn" id="info-btn" onclick="infoBox()">ℹ️ Clues</button>
+</div>
+
+<div id="crosshair" hidden></div>
+<div id="toast"></div>
+<div id="jail" style="display:none;position:fixed;inset:0;z-index:8;pointer-events:none;align-items:center;justify-content:center;background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 38px,rgba(15,18,24,.93) 38px 50px),rgba(0,0,0,.5);color:#fff;font:700 26px system-ui,sans-serif"><div style="background:rgba(0,0,0,.78);padding:14px 24px;border-radius:12px;text-align:center">🔒 Behind bars<br><span id="jt" style="font-size:46px">5</span> s</div></div>
+<div id="sec" onclick="secretSkip()" style="position:fixed;left:50%;top:0;width:46px;height:46px;margin-left:-23px;z-index:5;opacity:0"></div>
+<div id="joy" hidden><div id="knob"></div></div>
+<div id="lookpad" hidden><span class="look-label">BLICK</span><div id="lookknob"></div></div>
+<button id="act" onclick="doAct()"></button>
+<div class="ov" id="ov"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),T=THREE;
+const DG={poster:7,cab:2,board:3,bottle:5};
+const LET={poster:'A',cab:'B',board:'C',bottle:'D'},ORDER=['cab','bottle','poster','board'];
+const OB=[
+  {id:'poster',x:3,z:-3,l:'Poster',cam:{x:3,y:2.05,z:-1.7,lx:3,ly:2.0,lz:-3.9}},
+  {id:'bbox',x:3,z:1.4,l:'Breakout Briefcase',cam:{x:3,y:1.55,z:2.35,lx:3,ly:0.9,lz:1.4}},
+  {id:'plant',x:5.6,z:-3,l:'Ficus Plant'},
+  {id:'pc',x:8.6,z:-2.2,l:'Daniel’s Laptop',cam:{x:8.6,y:1.55,z:-2.25,lx:8.6,ly:1.3,lz:-3.32}},
+  {id:'desk',x:10.6,z:-2.6,l:'Desk Drawers'},
+  {id:'guestpc',x:13,z:1.8,l:'Guest Laptop',cam:{x:13,y:1.55,z:1.85,lx:13,ly:1.3,lz:0.88}},
+  {id:'cab',x:14,z:-2.8,l:'Filing Cabinet'},
+  {id:'board',x:18,z:-3,l:'Whiteboard',cam:{x:18,y:2.05,z:-1.3,lx:18,ly:2.0,lz:-3.9}},
+  {id:'shelf',x:21.6,z:-3,l:'Bookshelf'},
+  {id:'bottle',x:25,z:-2.5,l:'Juice Bottle',cam:{x:25,y:1.6,z:-1.65,lx:25,ly:1.32,lz:-3.0}},
+  {id:'clock',x:26.5,z:-3,l:'Wall clock'},
+  {id:'cooler',x:6.6,z:2.1,l:'Water cooler'},{id:'decoy',x:21,z:2.3,l:'Control cabinet',hd:1},
+  {id:'door',x:28.5,z:-3,l:'Security Exit Door',cam:{x:28.1,y:1.65,z:-2.0,lx:28.1,ly:1.5,lz:-3.85}}
+];
+
+let S,J={x:0,y:0},K={},mode='intro',sc,cam,H,R,fs,fcam,M={},clock=new T.Clock(),ft=0,OBST=[],walk=0;
+let camTarget={pos:new T.Vector3(1.5,5.4,10),look:new T.Vector3(1.5,1,1),curLook:new T.Vector3(1.5,1,1),active:false};
+let zoomFactor=1.0,targetZoom=1.0,roomOverview=false;
+let firstPerson=false,fpYaw=Math.PI,fpPitch=0,dragLook=false,lastMouse={x:0,y:0},pinchDist=null,lookPointer=null,lookStick={x:0,y:0};
+let l2HintKey='',l2HintElapsed=0,l2HintShown=false,l2HintRead=false,lakeRipple=[];
+let screenMat,posterCheckMesh,dustParticles,bboxLid,ledMesh,G,GC,GS,forestCanopies=[];
+
+/* ---------- Procedural Web Audio Synthesizer ---------- */
+let audioCtx=null,muted=false;
+function sfx(type){
+  if(muted)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    const now=audioCtx.currentTime;
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.connect(g);g.connect(audioCtx.destination);
+    if(type==='beep'){o.type='sine';o.frequency.setValueAtTime(880,now);g.gain.setValueAtTime(.08,now);g.gain.exponentialRampToValueAtTime(.001,now+.08);o.start(now);o.stop(now+.08);}
+    else if(type==='ok'){o.type='triangle';o.frequency.setValueAtTime(523,now);o.frequency.setValueAtTime(659,now+.09);o.frequency.setValueAtTime(784,now+.18);g.gain.setValueAtTime(.12,now);g.gain.exponentialRampToValueAtTime(.001,now+.38);o.start(now);o.stop(now+.38);}
+    else if(type==='err'){o.type='sawtooth';o.frequency.setValueAtTime(160,now);o.frequency.linearRampToValueAtTime(110,now+.22);g.gain.setValueAtTime(.1,now);g.gain.exponentialRampToValueAtTime(.001,now+.24);o.start(now);o.stop(now+.24);}
+    else if(type==='key'){o.type='square';o.frequency.setValueAtTime(1200,now);o.frequency.setValueAtTime(1600,now+.05);g.gain.setValueAtTime(.06,now);g.gain.exponentialRampToValueAtTime(.001,now+.12);o.start(now);o.stop(now+.12);}
+    else if(type==='drawer'){o.type='triangle';o.frequency.setValueAtTime(140,now);o.frequency.linearRampToValueAtTime(95,now+.18);g.gain.setValueAtTime(.09,now);g.gain.exponentialRampToValueAtTime(.001,now+.2);o.start(now);o.stop(now+.2);}
+  }catch(e){}
+}
+function toggleSound(){muted=!muted;$('snd-btn').textContent=muted?'🔇 Sound':'🔊 Sound';closeMenu();}
+
+/* ---------- Zoom Controls (Wheel, Pinch, Buttons, Whole-Room Overview) ---------- */
+function toggleMenu(){const m=$('game-menu');m.hidden=!m.hidden}
+function closeMenu(){$('game-menu').hidden=true}
+function zoomStep(delta){
+  closeMenu();
+  if(firstPerson){toast('Zoom is unavailable in Ego-View.');return;}
+  roomOverview=false;
+  $('ov-btn').textContent='🏢 Whole Room';
+  targetZoom=Math.max(0.45,Math.min(3.4,targetZoom+delta*0.22));
+}
+function toggleRoomOverview(){
+  closeMenu();
+  if(firstPerson)toggleCam();
+  roomOverview=!roomOverview;
+  $('ov-btn').textContent=roomOverview?'🎯 Follow Player':'🏢 Whole Room';
+  if(roomOverview)toast('Full office overview (no ceiling blocking view)');
+}
+
+/* ---------- Procedural PBR Texture & Environment Generators ---------- */
+const PHOTO_DATA={
+  city:'bild-city.webp',
+  horizon:'bild-horizon.webp',
+  spruce:'bild-spruce.webp',
+  forestFloor:'bild-forestFloor.webp',
+  parquet:'bild-parquet.webp',
+  lake:'bild-lake.webp'
+};
+Object.assign(PHOTO_DATA,{"photo_cabin":"bild-photo_cabin.webp","photo_crate":"bild-photo_crate.webp","photo_boulders":"bild-photo_boulders.webp","photo_shrubs":"bild-photo_shrubs.webp","photo_truck":"bild-photo_truck.webp","photo_trail":"bild-photo_trail.webp"});
+const PHOTO_TEX={};
+function photoTex(name,rx=1,ry=1){
+  const key=name+'|'+rx+'|'+ry;
+  if(!PHOTO_TEX[key]){const t=new T.TextureLoader().load(PHOTO_DATA[name]);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;PHOTO_TEX[key]=t}
+  return PHOTO_TEX[key];
+}
+const FOREST_PROP_MAT={};
+function forestProp(name,x,z,w,h){
+  let mat=FOREST_PROP_MAT[name];
+  if(!mat){mat=new T.MeshBasicMaterial({map:photoTex(name),transparent:true,alphaTest:.035,side:T.DoubleSide,depthWrite:false,toneMapped:false,fog:true});FOREST_PROP_MAT[name]=mat}
+  const group=new T.Group();group.position.set(x,0,z);W.add(group);
+  const a=new T.Mesh(new T.PlaneGeometry(w,h),mat),b=new T.Mesh(new T.PlaneGeometry(w,h),mat);
+  a.position.y=h*.5;b.position.y=h*.5;b.rotation.y=Math.PI/2;
+  group.add(a,b);return group;
+}
+
+function tex(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return new T.CanvasTexture(c)}
+
+function createOfficeEnvMap(renderer){
+  const pmrem=new T.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  const envScene=new T.Scene();
+  envScene.background=new T.Color(0x1b2229);
+  const warmPanel=new T.Mesh(new T.PlaneGeometry(14,6),new T.MeshBasicMaterial({color:0xffe4b5,side:T.DoubleSide}));
+  warmPanel.position.set(0,8,2);warmPanel.rotation.x=Math.PI/2;envScene.add(warmPanel);
+  const skyPanel=new T.Mesh(new T.PlaneGeometry(18,8),new T.MeshBasicMaterial({color:0x93c5fd,side:T.DoubleSide}));
+  skyPanel.position.set(0,3,-12);envScene.add(skyPanel);
+  const lampGlow=new T.Mesh(new T.SphereGeometry(2.5,12,10),new T.MeshBasicMaterial({color:0xfbbf24}));
+  lampGlow.position.set(9,3,-3);envScene.add(lampGlow);
+  const rt=pmrem.fromScene(envScene,0.03);
+  pmrem.dispose();
+  return rt.texture;
+}
+
+function makeWalnutWoodPBR(){
+  const map=tex(256,256,(g,w,h)=>{
+    g.fillStyle='#4a2e1d';g.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=2){
+      g.fillStyle=`rgba(24,12,6,${0.14+Math.sin(y*.13)*.06+Math.random()*.04})`;
+      g.fillRect(0,y,w,2);
+    }
+    for(let i=0;i<22;i++){
+      g.strokeStyle='rgba(20,10,4,0.22)';g.lineWidth=1.5;g.beginPath();
+      let yy=Math.random()*h;g.moveTo(0,yy);g.bezierCurveTo(w*.35,yy+14,w*.68,yy-14,w,yy+5);g.stroke();
+    }
+  });
+  const bump=tex(256,256,(g,w,h)=>{
+    g.fillStyle='#808080';g.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=2){const v=Math.round(120+Math.sin(y*.22)*22);g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(0,y,w,2);}
+  });
+  [map,bump].forEach(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,1)});
+  return new T.MeshStandardMaterial({map,bumpMap:bump,bumpScale:.016,roughness:.32,metalness:.14,envMapIntensity:1.15});
+}
+
+function makeHardwoodFloorPBR(){
+  const map=photoTex('parquet',10,3);
+  return new T.MeshStandardMaterial({map,roughness:.38,metalness:.04,envMapIntensity:.8});
+}
+
+function makeRugPBR(){
+  const map=tex(256,256,(g,w,h)=>{
+    g.fillStyle='#4f565c';g.fillRect(0,0,w,h);
+    for(let i=0;i<w;i+=3)for(let j=0;j<h;j+=3){
+      const v=((i+j)%6===0)?14:-10;
+      g.fillStyle=`rgb(${79+v},${86+v},${92+v})`;g.fillRect(i,j,2,2);
+    }
+    g.strokeStyle='rgba(255,255,255,0.08)';g.lineWidth=8;g.strokeRect(8,8,w-16,h-16);
+  });
+  const bump=tex(128,128,(g,w,h)=>{
+    g.fillStyle='#777';g.fillRect(0,0,w,h);
+    for(let i=0;i<w;i+=4)for(let j=0;j<h;j+=4){
+      g.fillStyle=((i+j)%8===0)?'#bcbcbc':'#484848';g.fillRect(i,j,3,3);
+    }
+  });
+  [map,bump].forEach(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(6,2)});
+  return new T.MeshStandardMaterial({map,bumpMap:bump,bumpScale:.025,roughness:.92,metalness:0});
+}
+
+function makeWallPBR(){
+  const bump=tex(128,128,(g,w,h)=>{
+    g.fillStyle='#808080';g.fillRect(0,0,w,h);
+    for(let i=0;i<600;i++){g.fillStyle=Math.random()<.5?'#8d8d8d':'#737373';g.fillRect(Math.random()*w,Math.random()*h,2,2);}
+  });
+  bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(16,3);
+  return new T.MeshStandardMaterial({color:'#5a5049',bumpMap:bump,bumpScale:.012,roughness:.78,metalness:.05,envMapIntensity:.85});
+}
+
+function makeMetalPBR(col,rough=0.28,metal=0.85){
+  return new T.MeshStandardMaterial({color:col,roughness:rough,metalness:metal,envMapIntensity:1.3});
+}
+
+let woodMat,wallMat,steelMat,darkMetalMat,brassMat;
+
+function pbrBox(w,h,d,material,x,y,z,id){
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);
+  m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;sc.add(m);
+  if(id)(M[id]=M[id]||[]).push(m);
+  return m;
+}
+function pbrCyl(r1,r2,h,material,x,y,z,id,seg=18){
+  const m=new T.Mesh(new T.CylinderGeometry(r1,r2,h,seg),material);
+  m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;sc.add(m);
+  if(id)(M[id]=M[id]||[]).push(m);
+  return m;
+}
+function plane(w,h,t,x,y,z){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}));m.position.set(x,y,z);sc.add(m);return m}
+
+/* ---------- Realistic Multi-Leaf Plant ---------- */
+function realisticPlant(x,z,s,id){
+  const potMat=new T.MeshStandardMaterial({color:'#8c4a23',roughness:.58,metalness:.08});
+  const soilMat=new T.MeshStandardMaterial({color:'#2a1d15',roughness:.95});
+  const leafMat=new T.MeshStandardMaterial({color:'#267a42',roughness:.36,metalness:.06,side:T.DoubleSide});
+  const leafLightMat=new T.MeshStandardMaterial({color:'#369c56',roughness:.34,metalness:.06,side:T.DoubleSide});
+
+  pbrCyl(.40*s,.30*s,.62*s,potMat,x,.31*s,z,id,20);
+  pbrCyl(.43*s,.43*s,.07*s,potMat,x,.60*s,z,id,20);
+  pbrCyl(.37*s,.37*s,.04,soilMat,x,.59*s,z,null,16);
+
+  const g=new T.Group();g.position.set(x,.6*s,z);sc.add(g);
+  for(let st=0;st<3;st++){
+    const stem=new T.Mesh(new T.CylinderGeometry(.025*s,.04*s,.95*s,8),new T.MeshStandardMaterial({color:'#4a3520',roughness:.9}));
+    stem.position.set((st-1)*.08*s,.45*s,(st%2-.5)*.08*s);
+    stem.rotation.z=(st-1)*.15;
+    g.add(stem);
+  }
+  for(let i=0;i<16;i++){
+    const ang=(i/16)*Math.PI*2+(i%3)*.3;
+    const tier=Math.floor(i/5);
+    const blade=new T.Mesh(new T.SphereGeometry(.26*s,10,8),i%2?leafMat:leafLightMat);
+    blade.scale.set(.52,.07,1.45);
+    const rad=(.26+tier*.08)*s;
+    blade.position.set(Math.cos(ang)*rad,(.28+tier*.28)*s,Math.sin(ang)*rad);
+    blade.rotation.y=-ang+Math.PI/2;
+    blade.rotation.x=.38-tier*.12;
+    blade.castShadow=true;
+    g.add(blade);
+    if(id)(M[id]=M[id]||[]).push(blade);
+  }
+  OBST.push({x,z,r:.52*s});
+}
+
+/* ---------- Tufted Executive Leather Chair ---------- */
+function ergoChair(x,z,ry){
+  const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry||0;sc.add(g);
+  const leather=new T.MeshStandardMaterial({color:'#181b20',roughness:.36,metalness:.14,envMapIntensity:1.2});
+  const tuftedBtn=new T.MeshStandardMaterial({color:'#0f1115',roughness:.45,metalness:.2});
+  const chrome=makeMetalPBR('#d1d5db',.18,.9);
+  const add=(geo,m,px,py,pz,rx=0)=>{const mesh=new T.Mesh(geo,m);mesh.position.set(px,py,pz);mesh.rotation.x=rx;mesh.castShadow=true;g.add(mesh)};
+
+  add(new T.BoxGeometry(.68,.11,.66),leather,0,.53,0);
+  add(new T.BoxGeometry(.62,.86,.11),leather,0,.98,-.3,-0.12);
+  add(new T.BoxGeometry(.54,.14,.09),leather,0,1.42,-.34,-0.16);
+  [-.16,.16].forEach(bx=>[.78,1.02,1.24].forEach(by=>{
+    add(new T.SphereGeometry(.016,8,8),tuftedBtn,bx,by,-.24,-0.12);
+  }));
+  [-.36,.36].forEach(ax=>{
+    add(new T.BoxGeometry(.045,.26,.045),chrome,ax,.65,-.04);
+    add(new T.BoxGeometry(.08,.035,.36),leather,ax,.78,.02);
+  });
+  add(new T.CylinderGeometry(.045,.05,.44,12),chrome,0,.28,0);
+  for(let i=0;i<5;i++){
+    const a=(i/5)*Math.PI*2;
+    const leg=new T.Mesh(new T.BoxGeometry(.05,.04,.38),chrome);
+    leg.position.set(Math.sin(a)*.18,.06,Math.cos(a)*.18);
+    leg.rotation.y=a;g.add(leg);
+    const wheel=new T.Mesh(new T.CylinderGeometry(.035,.035,.03,10),darkMetalMat);
+    wheel.rotation.z=Math.PI/2;wheel.position.set(Math.sin(a)*.35,.035,Math.cos(a)*.35);g.add(wheel);
+  }
+}
+
+function laptop(x,y,z,id,isLocked){
+  pbrBox(.66,.025,.45,darkMetalMat,x,y+.012,z+.05,id);
+  pbrBox(.56,.008,.22,new T.MeshStandardMaterial({color:'#0f172a',roughness:.5}),x,y+.027,z+.02);
+  const lid=new T.Group();lid.position.set(x,y+.025,z-.16);lid.rotation.x=-0.24;sc.add(lid);
+  const frame=new T.Mesh(new T.BoxGeometry(.66,.43,.022),darkMetalMat);
+  frame.position.set(0,.215,0);frame.castShadow=true;lid.add(frame);
+  if(id)(M[id]=M[id]||[]).push(frame);
+
+  const scrTex=tex(256,160,(g,w,h)=>{
+    g.fillStyle=isLocked?'#0f172a':'#064e3b';g.fillRect(0,0,w,h);
+    g.fillStyle=isLocked?'#f59e0b':'#34d399';g.font='bold 22px monospace';g.textAlign='center';
+    g.fillText(isLocked?'🔒 LOCKED':'📊 INTRANET',w/2,65);
+    g.fillStyle='#e2e8f0';g.font='14px sans-serif';
+    g.fillText(isLocked?'Password Required':'Pure Earth HQ',w/2,100);
+  });
+  const sMat=new T.MeshBasicMaterial({map:scrTex});
+  const scr=new T.Mesh(new T.PlaneGeometry(.60,.37),sMat);
+  scr.position.set(0,.215,.014);lid.add(scr);
+  return sMat;
+}
+
+function desk(x,z,lapType){
+  pbrBox(2.28,.09,1.14,woodMat,x,.8,z);
+  pbrBox(2.12,.05,1.02,darkMetalMat,x,.74,z);
+  [[-1.03,-.48],[1.03,-.48],[-1.03,.48],[1.03,.48]].forEach(([a,b])=>pbrBox(.075,.76,.075,darkMetalMat,x+a,.38,z+b));
+  pbrCyl(.085,.1,.025,brassMat,x-.88,.855,z-.28,null,16);
+  pbrCyl(.016,.02,.32,brassMat,x-.88,1.01,z-.28,null,10);
+  const arm=new T.Mesh(new T.CylinderGeometry(.014,.014,.28,10),brassMat);
+  arm.position.set(x-.84,1.2,z-.28);arm.rotation.z=-0.42;arm.castShadow=true;sc.add(arm);
+  const shade=new T.Mesh(new T.ConeGeometry(.15,.13,18,1,true),new T.MeshStandardMaterial({color:'#1c2229',roughness:.35,metalness:.5,side:T.DoubleSide}));
+  shade.position.set(x-.76,1.28,z-.28);shade.rotation.z=0.55;shade.castShadow=true;sc.add(shade);
+
+  if(lapType==='main'){const sp=new T.SpotLight(0xffd7a0,2.2,5.5,.75,.65,1.4);sp.position.set(x-.76,1.27,z-.28);sp.target.position.set(x-.15,.8,z+.12);sc.add(sp,sp.target)}
+  if(lapType==='main') screenMat=laptop(x,.845,z-.14,'pc',true);
+  if(lapType==='guest') laptop(x,.845,z-.14,'guestpc',false);
+  OBST.push({x,z,r:1.12});
+}
+
+function updateLaptopScreen(unlocked){
+  if(!screenMat)return;
+  screenMat.map=tex(256,160,(g,w,h)=>{
+    g.fillStyle=unlocked?'#065f46':'#0f172a';g.fillRect(0,0,w,h);
+    g.fillStyle=unlocked?'#6ee7b7':'#f59e0b';g.font='bold 20px monospace';g.textAlign='center';
+    g.fillText(unlocked?'✉️ INBOX (1)':'🔒 LOCKED',w/2,65);
+    g.fillStyle='#fff';g.font='14px sans-serif';
+    g.fillText(unlocked?'From: Daniel K.':'Password Required',w/2,98);
+  });
+  screenMat.needsUpdate=true;
+}
+
+/* ---------- Build Photorealistic 3D Office (NO CEILING!) ---------- */
+function build(){
+  sc=new T.Scene();
+  sc.background=new T.Color(0x0c1519);
+  sc.fog=new T.FogExp2(0x0e181b,0.014);
+
+  woodMat=makeWalnutWoodPBR();
+  wallMat=makeWallPBR();
+  steelMat=makeMetalPBR('#8d99a6',.28,.82);
+  darkMetalMat=makeMetalPBR('#222a36',.35,.78);
+  brassMat=makeMetalPBR('#d4a84f',.26,.86);
+
+  sc.add(new T.HemisphereLight(0x6f86b0,0x0d1316,0.17));
+  const dl=new T.DirectionalLight(0x9db4ff,0.3);
+  dl.position.set(18,13,9);dl.target.position.set(15,0,-1);sc.add(dl.target);
+  dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);dl.shadow.bias=-0.0005;
+  const sh=dl.shadow.camera;sh.left=-22;sh.right=22;sh.top=12;sh.bottom=-12;sh.far=44;sc.add(dl);
+
+  [3,8.6,14,21.6,28].forEach(lx=>{
+    const pl=new T.PointLight(0xffedd5,0.12,9.5,1.5);
+    pl.position.set(lx,3.1,-1.5);
+    sc.add(pl);
+  });
+
+  const fl=new T.Mesh(new T.PlaneGeometry(30.4,8.6),makeHardwoodFloorPBR());
+  fl.rotation.x=-Math.PI/2;fl.position.set(15,0,0);fl.receiveShadow=true;sc.add(fl);
+  pbrBox(15.2,.015,4.3,makeRugPBR(),15,0.008,0.1);
+
+  pbrBox(30.4,3.9,.3,wallMat,15,1.95,-4.15);
+  pbrBox(.3,3.9,8.6,wallMat,-.15,1.95,0);
+  pbrBox(.3,3.9,8.6,wallMat,30.15,1.95,0);
+  pbrBox(30.2,.16,.08,darkMetalMat,15,.08,-3.98);
+  const coveGlow=new T.Mesh(new T.BoxGeometry(30.1,.06,.12),new T.MeshBasicMaterial({color:0xffd58a}));
+  coveGlow.position.set(15,3.84,-3.97);sc.add(coveGlow);
+
+  const citySource=photoTex('city');
+  const drapeA=['#6e5846','#5f4a3a','#7a6350','#54402f'];
+  [[6.2,0],[12,.33],[24,.66]].forEach(([x,offset])=>{
+    pbrBox(1.9,3.0,.14,darkMetalMat,x,1.95,-3.98);
+    const view=citySource.clone();view.wrapS=T.ClampToEdgeWrapping;view.wrapT=T.ClampToEdgeWrapping;view.repeat.set(.34,1);view.offset.set(offset,0);view.needsUpdate=true;
+    plane(1.7,2.8,view,x,1.95,-3.9);
+    const glass=new T.Mesh(new T.PlaneGeometry(1.7,2.8),new T.MeshBasicMaterial({color:0xcfe1ef,transparent:true,opacity:.045,side:T.DoubleSide}));glass.position.set(x,1.95,-3.88);sc.add(glass);
+    pbrBox(.05,2.8,.05,darkMetalMat,x,1.95,-3.87);pbrBox(1.7,.05,.05,darkMetalMat,x,2.7,-3.87);
+    pbrCyl(.025,.025,2.7,brassMat,x,3.62,-3.88,null,8).rotation.z=Math.PI/2;
+    [-1,1].forEach(sd=>{for(let k=0;k<5;k++){
+      const m=new T.MeshStandardMaterial({color:drapeA[k%4],roughness:.9,metalness:0});
+      pbrBox(.075,3.4,.05+(k%2)*.05,m,x+sd*(.98+k*.075),1.84,-3.92+(k%2)*.03);
+    }});
+  });
+
+  // Analog Wall Clock (stuck at 3:00 -> Caesar shift = 3)
+  pbrCyl(.38,.38,.06,brassMat,26.5,3.05,-3.94,null,28).rotation.x=Math.PI/2;
+  pbrCyl(.33,.33,.07,new T.MeshStandardMaterial({color:'#f8fafc',roughness:.4}),26.5,3.05,-3.93,null,28).rotation.x=Math.PI/2;
+  pbrBox(.03,.24,.02,darkMetalMat,26.5,3.11,-3.88);
+  pbrBox(.18,.025,.02,darkMetalMat,26.57,3.05,-3.88);
+
+  // Wall Poster (Left)
+  pbrBox(2.75,1.85,.08,woodMat,3,2,-3.95,'poster');
+  plane(2.45,1.55,tex(320,200,(g,w,h)=>{
+    g.fillStyle='#fcfbf7';g.fillRect(0,0,w,h);
+    g.fillStyle='#1c5e34';g.font='bold 34px Georgia';g.textAlign='center';g.fillText('Pure Earth',w/2,48);
+    g.font='italic 19px Georgia';g.fillStyle='#17301f';g.fillText('natural · eco-friendly · planet-loving',w/2,84);
+    g.font='bold 20px Georgia';g.fillStyle='#b3261e';g.fillText('“Every Choice Leaves a Mark.”',w/2,124);
+    g.font='48px serif';g.fillText('🌿',w/2,180);
+  }),3,2,-3.9);
+  posterCheckMesh=plane(.65,.65,tex(128,128,(g,w,h)=>{
+    g.fillStyle='#16a34a';g.beginPath();g.arc(64,64,56,0,Math.PI*2);g.fill();
+    g.strokeStyle='#fff';g.lineWidth=14;g.beginPath();g.moveTo(36,66);g.lineTo(56,86);g.lineTo(94,42);g.stroke();
+  }),4.08,2.68,-3.88);
+  posterCheckMesh.material.transparent=true;posterCheckMesh.visible=false;
+
+  // Framed black-and-white cityscape art
+  pbrBox(1.6,1.2,.06,darkMetalMat,9.6,2.5,-3.96);
+  plane(1.4,1.0,tex(280,200,(g,w,h)=>{
+    g.fillStyle='#e9e6df';g.fillRect(0,0,w,h);const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#cfcfcf');q.addColorStop(1,'#8b8b8b');g.fillStyle=q;g.fillRect(14,14,w-28,h-28);
+    for(let i=0;i<16;i++){const bw=10+Math.random()*16,bx=14+i*15.5,bh=40+Math.random()*100;g.fillStyle='rgb('+(30+Math.random()*50|0)+','+(30+Math.random()*50|0)+','+(30+Math.random()*50|0)+')';g.fillRect(bx,h-14-bh,bw,bh)}
+    g.fillStyle='#161616';g.fillRect(132,28,10,150);g.fillRect(136,18,2,14);
+  }),9.6,2.5,-3.92);
+  realisticPlant(5.6,-3.1,1.45,'plant');
+  desk(8.6,-3,'main');
+  pbrBox(.55,.04,.38,new T.MeshStandardMaterial({color:'#1e3a8a',roughness:.7}),7.65,.86,-2.72);
+  pbrCyl(.09,.085,.17,new T.MeshStandardMaterial({color:'#dc2626',roughness:.3}),9.42,.92,-2.78);
+  pbrBox(.22,.008,.22,new T.MeshStandardMaterial({color:'#fef08a',roughness:.8}),9.15,.845,-2.72);
+  pbrBox(1.15,.82,.92,woodMat,10.55,.41,-3.18,'desk');
+  [0,1,2].forEach(i=>{
+    pbrBox(1.04,.22,.04,woodMat,10.55,.66-i*.25,-2.71,'desk');
+    pbrBox(.28,.03,.04,brassMat,10.55,.66-i*.25,-2.68);
+  });
+  ergoChair(8.6,-1.9,Math.PI);
+
+  // Brushed Steel Filing Cabinet
+  pbrBox(1.65,2.45,.92,steelMat,14,1.22,-3.4,'cab');
+  [0,1,2,3].forEach(i=>{
+    pbrBox(1.48,.52,.04,makeMetalPBR('#73808c',.35,.75),14,.42+i*.56,-2.93,'cab');
+    pbrBox(.32,.04,.05,darkMetalMat,14,.46+i*.56,-2.9);
+  });
+
+  // Whiteboard with Aluminum Tray
+  pbrBox(3.35,1.95,.08,steelMat,18,2,-4,'board');
+  pbrBox(3.35,.06,.16,steelMat,18,1.02,-3.94);
+  plane(3.15,1.75,tex(310,170,(g,w,h)=>{
+    g.fillStyle='#f8fafc';g.fillRect(0,0,w,h);
+    g.fillStyle='#1c5e34';g.font='bold 24px sans-serif';g.fillText('Q4 CAMPAIGN',12,34);
+    g.font='20px sans-serif';g.fillStyle='#b91c1c';g.fillText('“Green” — but how?',12,70);
+    g.fillStyle='#1e3a8a';g.fillText('→ keep it vague',12,100);g.fillText('→ no numbers',12,125);g.fillText('→ own “eco seal”',12,150);
+  }),18,2,-3.93);
+
+  // Built-in walnut bookshelf with warm LED strips
+  pbrBox(2.25,3.05,.72,woodMat,21.6,1.52,-3.6,'shelf');
+  const bookCols=['#6b4a2f','#3a4a5c','#7a2e2a','#8a7a5a','#2e3b32','#d8cdb0','#4a3a5a'];
+  [0,1,2].forEach(r=>{
+    pbrBox(2.05,.06,.64,woodMat,21.6,.6+r*.92,-3.55);
+    const led=new T.Mesh(new T.BoxGeometry(1.95,.02,.03),new T.MeshBasicMaterial({color:0xffd58a}));led.position.set(21.6,.55+r*.92,-3.27);sc.add(led);
+    let bx=20.72;
+    for(let i=0;i<9&&bx<22.35;i++){
+      const bw=.1+Math.random()*.09,bh=.46+Math.random()*.26;
+      const b=pbrBox(bw,bh,.4,new T.MeshStandardMaterial({color:bookCols[(i*3+r)%7],roughness:.7}),bx+bw/2,.63+r*.92+bh/2,-3.5,'shelf');
+      if(i==6&&r!=1)b.rotation.z=.18;
+      bx+=bw+.012;
+    }
+    if(r==1){pbrCyl(.07,.1,.28,new T.MeshStandardMaterial({color:'#e8e2d4',roughness:.3}),22.15,.77+r*.92,-3.5);pbrCyl(.05,.05,.05,brassMat,22.15,.93+r*.92,-3.5)}
+  });
+  const shl=new T.PointLight(0xffd58a,.7,3.4,1.6);shl.position.set(21.6,1.9,-2.7);sc.add(shl);
+
+  // Juice Table & Realistic Bottle with Label
+  pbrBox(1.85,.09,1.2,woodMat,25,.8,-3);
+  [-.82,.82].forEach(a=>pbrBox(.08,.8,.08,darkMetalMat,25+a,.4,-3));
+  pbrCyl(.21,.25,.78,new T.MeshStandardMaterial({color:'#ea580c',roughness:.22,metalness:.05}),25,1.23,-3,'bottle');
+  pbrCyl(.22,.22,.28,new T.MeshStandardMaterial({color:'#fefce8',roughness:.7}),25,1.22,-3,'bottle');
+  pbrCyl(.11,.11,.11,new T.MeshStandardMaterial({color:'#16a34a',roughness:.4}),25,1.67,-3,'bottle');
+
+  // Security Exit Door with Glowing 3D Keypad & Badge Reader
+  pbrBox(2.65,3.45,.14,darkMetalMat,28.5,1.72,-4.02,'door');
+  pbrBox(2.1,3.15,.18,woodMat,28.5,1.57,-3.94,'door');
+  pbrBox(.34,.52,.1,darkMetalMat,27.38,1.55,-3.84,'door');
+  ledMesh=new T.Mesh(new T.BoxGeometry(.22,.08,.03),new T.MeshBasicMaterial({color:0xef4444}));
+  ledMesh.position.set(27.38,1.72,-3.78);sc.add(ledMesh);
+  pbrCyl(.07,.07,.06,brassMat,27.85,1.52,-3.82).rotation.x=Math.PI/2;
+  pbrBox(.95,.28,.08,new T.MeshBasicMaterial({color:0x16a34a}),28.5,3.38,-3.86);
+
+  // Mid-room Workstations
+  desk(13,1.2,'guest');ergoChair(13,2.3,0);
+  desk(16.5,1.4,null);ergoChair(16.5,2.4,0.3);
+  desk(24,1.2,null);ergoChair(24,2.3,0);
+
+  // Conference Table + Physical 3D Breakout Box Briefcase!
+  pbrCyl(1.15,1.15,.09,woodMat,3,.82,1.4,null,28);
+  pbrCyl(.12,.14,.8,darkMetalMat,3,.4,1.4,null,16);
+  OBST.push({x:3,z:1.4,r:1.22});
+  [[2,1.4],[4,1.4],[3,2.6]].forEach(([x,z])=>ergoChair(x,z,Math.atan2(3-x,1.4-z)));
+
+  pbrBox(.68,.14,.48,steelMat,3,.93,1.4,'bbox');
+  bboxLid=pbrBox(.68,.04,.48,makeMetalPBR('#64748b',.28,.85),3,1.02,1.4,'bbox');
+  pbrBox(.24,.06,.05,brassMat,3,.96,1.65,'bbox');
+
+  // Additional realistic plants & Water Cooler with translucent blue jug
+  realisticPlant(29.2,2.8,1.05,null);
+  realisticPlant(.9,-3.3,1.1,null);
+  pbrBox(.62,.92,.62,new T.MeshStandardMaterial({color:'#e2e8f0',roughness:.4}),6.6,.46,2.8);
+  const jugMat=new T.MeshStandardMaterial({color:'#38bdf8',roughness:.15,transparent:true,opacity:.78});
+  pbrCyl(.24,.24,.88,jugMat,6.6,1.34,2.8);
+  OBST.push({x:6.6,z:2.8,r:.52});
+
+  // Floating Ambient Dust Motes
+  const pGeo=new T.BufferGeometry(),pCnt=180,pPos=new Float32Array(pCnt*3);
+  for(let i=0;i<pCnt;i++){pPos[i*3]=Math.random()*30;pPos[i*3+1]=.4+Math.random()*3.2;pPos[i*3+2]=(Math.random()-.5)*7.5;}
+  pGeo.setAttribute('position',new T.BufferAttribute(pPos,3));
+  dustParticles=new T.Points(pGeo,new T.PointsMaterial({color:0xfffbeb,size:.035,transparent:true,opacity:.45}));
+  sc.add(dustParticles);
+
+  H=human();sc.add(H.g);
+  G=human();sc.add(G.g);G.g.scale.setScalar(1.06);
+  G.g.traverse(m=>{if(m.isMesh&&m.material&&m.material.color){const c=m.material.color.getHexString();if(c=='1e40af')m.material.color.set('#111827');else if(c=='1f2937')m.material.color.set('#0b1220')}});
+  const cap=new T.Mesh(new T.CylinderGeometry(.25,.27,.12,16),new T.MeshStandardMaterial({color:'#0b1220'}));cap.position.set(0,2.22,0);G.g.add(cap);
+  GC=new T.Group();sc.add(GC);
+  const cone=new T.Mesh(new T.CircleGeometry(5,28,-.5,1),new T.MeshBasicMaterial({color:0xfff3a0,transparent:true,opacity:.34,side:T.DoubleSide,depthWrite:false}));cone.rotation.x=-Math.PI/2;cone.position.y=.04;GC.add(cone);
+  const sl=new T.SpotLight(0xfff0b8,4.5,11,.5,.45,1.3),tg=new T.Object3D();sl.position.set(0,1.3,.3);tg.position.set(0,.2,6);G.g.add(sl,tg);sl.target=tg;
+  const pLight=new T.PointLight(0xfff0d8,1.0,7.5,1.7);pLight.position.set(0,2.5,0);H.g.add(pLight);
+  GS={x:14,d:1,z:.4};G.g.position.set(GS.x,0,GS.z);G1=[{m:G,c:GC,s:GS,z0:.4,ch:0,on:true}];mkB();L1dc=mkDc();
+  cam=new T.PerspectiveCamera(56,innerWidth/innerHeight,.1,240);
+  cam.position.set(1.5,5.4,10);
+
+  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  R.setPixelRatio(Math.min(devicePixelRatio,2));
+  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.3;
+  R.setSize(innerWidth,innerHeight);
+  sc.environment=createOfficeEnvMap(R);
+  document.body.prepend(R.domElement);
+
+  // Mouse Wheel Zoom
+  R.domElement.addEventListener('wheel',e=>{
+    if(mode!=='play'||S.open)return;
+    e.preventDefault();
+    zoomStep(e.deltaY>0?1:-1);
+  },{passive:false});
+
+  // Pinch-to-Zoom & First-Person Drag-to-Look
+  // In Ego-View, camera look is intentionally restricted to the right look pad.
+  R.domElement.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){
+      pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    }
+  },{passive:true});
+  R.domElement.addEventListener('touchmove',e=>{
+    if(e.touches.length===2&&pinchDist!==null&&mode==='play'&&!firstPerson&&!S.open){
+      const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+      const ratio=pinchDist/d;
+      targetZoom=Math.max(0.45,Math.min(3.4,targetZoom*ratio));
+      roomOverview=false;$('ov-btn').textContent='🏢 Whole Room';
+      pinchDist=d;
+    }
+  },{passive:true});
+  R.domElement.addEventListener('touchend',()=>{pinchDist=null},{passive:true});
+
+  const lp=$('lookpad');
+  const setLookStick=e=>{const r=lp.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=32,l=Math.hypot(dx,dy),f=l>m?m/l:1;lookStick.x=Math.max(-1,Math.min(1,dx/m));lookStick.y=Math.max(-1,Math.min(1,dy/m));$('lookknob').style.transform='translate('+dx*f+'px,'+dy*f+'px)'};
+  lp.addEventListener('pointerdown',e=>{if(!firstPerson||S.open)return;e.preventDefault();lookPointer=e.pointerId;lp.setPointerCapture(e.pointerId);setLookStick(e)});
+  lp.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;e.preventDefault();setLookStick(e)});
+  const releaseLook=e=>{if(lookPointer!==null&&(!e||e.pointerId===lookPointer)){lookPointer=null;lookStick.x=lookStick.y=0;$('lookknob').style.transform=''}};
+  lp.addEventListener('pointerup',releaseLook);lp.addEventListener('pointercancel',releaseLook);lp.addEventListener('lostpointercapture',releaseLook);
+}
+
+function human(){
+  const g=new T.Group(),A=[],L=[];
+  const matH=(c)=>new T.MeshStandardMaterial({color:c,roughness:.58,metalness:.08,envMapIntensity:.9});
+  const P=(geo,c,x,y,z,par)=>{const m=new T.Mesh(geo,matH(c));m.position.set(x,y,z);m.castShadow=true;(par||g).add(m);return m};
+  P(new T.BoxGeometry(.62,.78,.34),'#1e40af',0,1.3,0);P(new T.BoxGeometry(.12,.5,.02),'#b91c1c',0,1.3,.18);P(new T.BoxGeometry(.66,.2,.3),'#1f2937',0,.92,0);
+  P(new T.CylinderGeometry(.09,.1,.14,8),'#e0ac84',0,1.75,0);P(new T.SphereGeometry(.22,18,14),'#e8b896',0,1.97,0);P(new T.SphereGeometry(.235,18,14,0,Math.PI*2,0,Math.PI*.55),'#3b2a1e',0,1.99,-.02);
+  [-.08,.08].forEach(x=>P(new T.SphereGeometry(.03,8,8),'#111',x,1.98,.2));P(new T.BoxGeometry(.08,.02,.02),'#b36b5e',0,1.88,.21);
+  [-1,1].forEach(s=>{const a=new T.Group();a.position.set(s*.4,1.6,0);g.add(a);P(new T.BoxGeometry(.16,.62,.18),'#1e40af',0,-.3,0,a);P(new T.SphereGeometry(.09,10,10),'#e8b896',0,-.66,0,a);A.push(a);
+    const l=new T.Group();l.position.set(s*.16,.9,0);g.add(l);P(new T.BoxGeometry(.23,.88,.25),'#1f2937',0,-.44,0,l);P(new T.BoxGeometry(.25,.1,.38),'#111827',0,-.93,.06,l);L.push(l)});
+  g.position.set(1.5,0,2);return{g,A,L};
+}
+
+function forest(){
+  fs=new T.Scene();fs.background=new T.Color(0x52645b);fs.fog=new T.FogExp2(0x52645b,.015);
+  fs.add(new T.HemisphereLight(0xffffff,0x293a2e,1.0));
+  const d=new T.DirectionalLight(0xffe4b1,.95);d.position.set(10,20,5);fs.add(d);
+  const sky=new T.Mesh(new T.SphereGeometry(145,48,32),new T.MeshBasicMaterial({map:photoTex('horizon'),side:T.BackSide,depthWrite:false,fog:false,toneMapped:false}));sky.renderOrder=-10;fs.add(sky);
+  const g=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshStandardMaterial({map:photoTex('forestFloor',18,18),roughness:1}));g.rotation.x=-Math.PI/2;fs.add(g);
+  const treeMat=new T.MeshBasicMaterial({map:photoTex('spruce'),transparent:true,alphaTest:.12,side:T.DoubleSide,depthWrite:false});
+  for(let i=0;i<130;i++){let x=(Math.random()-.5)*80,z=-Math.random()*90+10;if(Math.abs(x)<3.5)x+=x<0?-4:4;const h=4.2+Math.random()*3.2,w=h*.67;for(let a=0;a<2;a++){const b=new T.Mesh(new T.PlaneGeometry(w,h),treeMat);b.position.set(x,h/2,z);b.rotation.y=a*Math.PI/2+Math.random()*.3;fs.add(b)}}
+  fcam=new T.PerspectiveCamera(60,innerWidth/innerHeight,.1,300);fcam.position.set(0,1.7,12);
+}
+
+function rotateLook(dx,dy){fpYaw-=dx*.006;fpPitch=Math.max(-.72,Math.min(.72,fpPitch-dy*.005));}
+function toggleCam(silent=false){
+  firstPerson=!firstPerson;lookPointer=null;lookStick.x=lookStick.y=0;document.body.classList.toggle('fp-mode',firstPerson);$('lookpad').hidden=!firstPerson;closeMenu();
+  if(firstPerson){roomOverview=false;$('ov-btn').textContent='🏢 Whole Room';}
+  $('cam-btn').textContent=firstPerson?'🎥 3rd-Person':'👁️ Ego-View';
+  $('crosshair').hidden=!firstPerson;
+  if(H)H.g.visible=!firstPerson;
+  if(firstPerson){
+    fpYaw=H.g.rotation.y;
+    if(mode==='l2')H.g.visible=false;
+    if(!silent)toast('Ego-View active! Move the right look pad to look around.');
+  }
+}
+
+/* ---------- Game Loop ---------- */
+function loop(){
+  requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(!R)return;
+  if(mode=='l2'){loop2(dt);R.render(sc2,cam);return}if(mode=='forest'){ft+=dt;fcam.position.z=Math.max(-30,12-ft*2.2);fcam.position.y=1.7+Math.sin(ft*5)*.04;fcam.lookAt(0,1.7,fcam.position.z-10);R.render(fs,fcam);return}
+
+  if(dustParticles)dustParticles.rotation.y+=dt*0.02;
+  zoomFactor+=(targetZoom-zoomFactor)*Math.min(1,dt*10);
+
+  // Timer runs continuously during play (even while examining objects!)
+  if(mode=='play'&&S.timeLeft>0){
+    S.timeLeft=Math.max(0,S.timeLeft-dt);
+    const m=Math.floor(S.timeLeft/60),sec=Math.floor(S.timeLeft%60);
+    const te=$('htimer');
+    te.textContent='⏱️ '+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+    te.className=S.timeLeft<120||S.alarm>0?'chip timer low':'chip timer';
+  }
+  if(mode=='play'&&S.timeLeft>0&&S.hintWait>0)S.hintWait=Math.max(0,S.hintWait-dt);
+  if(mode=='play')updateHintUI();if(mode=='play'&&S.timeLeft<=0&&!S.over)gameOver();
+
+  let ix=J.x+(K.ArrowRight||K.d?1:0)-(K.ArrowLeft||K.a?1:0);
+  let iz=J.y+(K.ArrowDown||K.s?1:0)-(K.ArrowUp||K.w?1:0);
+  if(K.q)fpYaw+=2.1*dt;if(K.e)fpYaw-=2.1*dt;
+  if(firstPerson&&lookPointer!==null&&!S.open){fpYaw-=lookStick.x*.9*dt;fpPitch=Math.max(-.72,Math.min(.72,fpPitch-lookStick.y*.55*dt))}
+
+  const l=Math.hypot(ix,iz),p=H.g.position;let mvg=false;
+  if(mode=='play'&&!S.open&&!(S.jail>0)&&l>.12){
+    const n=Math.min(l,1);ix/=l;iz/=l;mvg=true;
+    let vx=ix,vz=iz;
+    if(firstPerson){
+      const fwdX=Math.sin(fpYaw),fwdZ=Math.cos(fpYaw);
+      const rightX=-Math.cos(fpYaw),rightZ=Math.sin(fpYaw);
+      vx=fwdX*(-iz)+rightX*ix;
+      vz=fwdZ*(-iz)+rightZ*ix;
+    }
+    p.x=Math.max(.7,Math.min(29.3,p.x+vx*n*4.4*dt));
+    p.z=Math.max(-2.5,Math.min(3.4,p.z+vz*n*4.4*dt));
+    OBST.forEach(o=>{const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz),m=o.r+.32;if(d<m&&d>0){p.x=o.x+dx/d*m;p.z=o.z+dz/d*m}});
+    H.g.rotation.y=Math.atan2(vx,vz);
+    walk+=dt*9;
+  }
+
+  const sw=mvg?Math.sin(walk)*.7:0;
+  H.L[0].rotation.x=sw;H.L[1].rotation.x=-sw;H.A[0].rotation.x=-sw*.8;H.A[1].rotation.x=sw*.8;
+
+  if(camTarget.active){
+    H.g.visible=true;
+    cam.position.lerp(camTarget.pos,Math.min(1,dt*6));
+    camTarget.curLook.lerp(camTarget.look,Math.min(1,dt*6));
+    cam.lookAt(camTarget.curLook);
+  } else if(firstPerson){
+    H.g.visible=false;
+    const eyeY=1.72+(mvg?Math.sin(walk*2)*.03:0);
+    cam.position.set(p.x,eyeY,p.z);
+    const lx=p.x+Math.sin(fpYaw)*Math.cos(fpPitch);
+    const ly=eyeY+Math.sin(fpPitch);
+    const lz=p.z+Math.cos(fpYaw)*Math.cos(fpPitch);
+    cam.lookAt(lx,ly,lz);
+  } else if(roomOverview){
+    H.g.visible=true;
+    const desiredPos=new T.Vector3(15.0,15.5,19.5);
+    const desiredLook=new T.Vector3(15.0,0.6,-1.2);
+    cam.position.lerp(desiredPos,Math.min(1,dt*5));
+    if(!camTarget.curLook)camTarget.curLook=desiredLook.clone();
+    camTarget.curLook.lerp(desiredLook,Math.min(1,dt*6));
+    cam.lookAt(camTarget.curLook);
+  } else {
+    H.g.visible=true;
+    const desiredPos=new T.Vector3(p.x,Math.max(1.8,5.3*zoomFactor),p.z+7.8*zoomFactor);
+    const desiredLook=new T.Vector3(p.x,1.05,p.z-1);
+    cam.position.lerp(desiredPos,Math.min(1,dt*6));
+    if(!camTarget.curLook)camTarget.curLook=desiredLook.clone();
+    camTarget.curLook.lerp(desiredLook,Math.min(1,dt*6));
+    cam.lookAt(camTarget.curLook);
+  }
+
+  if(mode=='play')g1Step(dt,p,mvg);
+  if(mode=='play')near();
+  R.render(sc,cam);
+}
+
+function isObjDone(id){
+  if(id==='pc')return S.pc;
+  if(id==='plant')return S.dkey;
+  if(id==='desk')return S.key;
+  if(id==='shelf')return S.badge;
+  if(id==='guestpc')return S.guestRead;
+  if(id==='bbox')return S.bboxOpen;
+  if(id==='clock')return S.clockSeen;
+  if(id==='cooler')return S.coolerSeen;
+  return S.found.includes(id);
+}
+
+function near(){
+  let b=null,bd=2.45;
+  OB.forEach(o=>{
+    if(o.hd&&S.diff!='hard')return;
+    const d=Math.hypot(o.x-H.g.position.x,o.z-H.g.position.z);
+    if(d<bd){bd=d;b=o;}
+  });
+  S.near=b;
+  const a=$('act');
+  if(b&&!S.open&&!(S.jail>0)){
+    a.style.display='block';
+    const doneFlag=isObjDone(b.id);
+    a.className=doneFlag?'done-act':'';
+    a.textContent=(doneFlag?'✅ Inspect again: ':'🔍 Examine: ')+b.l;
+  } else {
+    a.style.display='none';
+  }
+}
+
+function doAct(){if(S.near&&!S.open&&!(S.jail>0)){sfx('beep');interact(S.near.id)}}
+addEventListener('resize',()=>{if(!R)return;R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();if(fcam){fcam.aspect=cam.aspect;fcam.updateProjectionMatrix()}});
+addEventListener('keydown',e=>{
+  K[e.key.toLowerCase()]=true;
+  if((e.key==' '||e.key=='Enter')&&!S.open)doAct();
+  if(e.key=='Escape'&&S.open)shut();
+});
+addEventListener('keyup',e=>K[e.key.toLowerCase()]=false);
+
+const jb=$('joy');let jd=false;
+function mv(e){const r=jb.getBoundingClientRect(),m=r.width/2;let dx=e.clientX-r.left-m,dy=e.clientY-r.top-m;const l=Math.hypot(dx,dy);if(l>m){dx*=m/l;dy*=m/l}J.x=dx/m;J.y=dy/m;$('knob').style.transform='translate('+dx+'px,'+dy+'px)'}
+jb.onpointerdown=e=>{jd=true;jb.setPointerCapture(e.pointerId);mv(e)};jb.onpointermove=e=>{if(jd)mv(e)};jb.onpointerup=jb.onpointercancel=()=>{jd=false;J.x=J.y=0;$('knob').style.transform=''};
+
+/* ---------- UI, Persistence & Clue Tracker ---------- */
+const TASKS=[
+  ['Read the wall poster','poster'],['Unlock Daniel’s laptop','pc'],['Decode the secret e-mail','decoded'],
+  ['Find the brass key','dkey'],['Open the bottom drawer','key'],['Audit the sustainability report','cab'],
+  ['Open the briefcase','bboxOpen'],['Decode the whiteboard','board'],['Read the bottle’s microprint','bottle'],
+  ['Claim the ID badge','badge'],['Escape through the exit door','exit']
+];
+
+function done(k){return S.found.includes(k)||!!S[k]}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.remove('show'),3200)}
+function saveState(){try{localStorage.setItem('pureEarthUltra_photoreal_v1',JSON.stringify(S))}catch(e){}}
+function loadState(){try{let raw=localStorage.getItem('pureEarthUltra_photoreal_v1');if(!raw){const old=localStorage.getItem('pureEarthUltra_v2');if(old){raw=old;localStorage.setItem('pureEarthUltra_photoreal_v1',old)}}if(!raw)return null;const p=JSON.parse(raw);if(p&&Array.isArray(p.found)&&!p.exit)return p}catch(e){}return null}
+
+function intro(){
+  const saved=loadState();
+  $('ov').style.display='flex';$('ov').className='ov';
+  $('ov').innerHTML='<div class="card"><h1>Pure Earth HQ</h1><p style="font-style:italic;font-family:Fraunces,Georgia,serif;margin-top:0;color:var(--g2)">Ultra-Realistic Breakout Edition</p><p>You are an environmental investigator trapped inside Pure Earth HQ after hours. A <b>security guard</b> patrols the office. <b>Freeze when his flashlight cone is on you</b> (or examine an object to stay hidden): moving in his beam costs 15 seconds. Note that the timer keeps ticking even while inspecting clues! Crack the <b>Breakout Briefcase</b>, recover the <b>ID Badge</b>, and enter the <b>4-digit evidence code</b>.</p><p class="mut"><b>Goal:</b> solve each clue to collect the digits A, B, C and D. Walk with the joystick; when an object is close, tap the <b>Examine</b> button. Open the 📋 <b>Case file</b> to see your tasks. Hints unlock every 20 s (tap the hint box). On an iPad: pinch to zoom.<br><b>Controls:</b> WASD / Joystick to move · Scroll wheel, pinch, or Zoom buttons to zoom in/out · <b>Whole Room</b> for full view · <b>Ego-View</b> for First-Person.</p>'+(saved?'<button class="btn" onclick="begin(true)">▶️ Continue saved investigation ('+saved.found.length+'/4 digits)</button><button class="btn alt" onclick="begin(false)">Start fresh investigation</button>':'<button class="btn" onclick="begin(false)">Enter the office</button>')+'</div>';
+}
+
+function begin(resume){
+  const saved=resume?loadState():null;
+  S=saved||{
+    found:[],key:false,pc:false,dkey:false,badge:false,exit:false,open:false,near:null,
+    tips:[],dr:[0,0,0],guestRead:false,bboxOpen:false,keycard:false,magnifier:false,
+    timeLeft:DFS[DIFF].t1,diff:DIFF,lvl:1,hintsUsed:0,kpInput:'',dials:[0,0,0,0]
+  };
+  S.open=false;S.lvl=1;S.diff=S.diff||DIFF;S.over=false;
+  if(S.hintWait==null){S.hintWait=8;S.hintLvl=0;S.sig=''}
+  zoomFactor=targetZoom=1.0;roomOverview=false;
+  if(!R)build();
+  S.jail=0;S.prot=0;S.live=false;$('jail').style.display='none';G1.forEach((k,i)=>{k.on=i==0||S.diff=='hard';k.ch=0});L1dc.visible=S.diff=='hard';
+  if(S.diff=='easy'&&!saved){S.pc=true;S.decoded=true;S.dkey=true;S.badge=true;setTimeout(()=>{toast('Easy mode: you already have the brass desk key and the ID badge.');hud()},900)}
+  H.g.position.set(1.5,0,2);
+  mode='play';
+  $('ov').style.display='none';
+  ['hud','top-right','joy'].forEach(i=>$(i).hidden=false);$('lookpad').hidden=!firstPerson;closeMenu();$('clue-tracker').hidden=true;$('ov-btn').hidden=false;$('cam-btn').textContent='👁️ Ego-View';$('snd-btn').textContent=muted?'🔇 Sound':'🔊 Sound';
+  Object.values(M).flat().forEach(m=>{if(m.material&&m.material.emissive)m.material.emissive.setHex(0)});
+  updateLaptopScreen(S.pc);
+  if(posterCheckMesh)posterCheckMesh.visible=S.found.includes('poster');
+  if(bboxLid)bboxLid.rotation.x=S.bboxOpen?-0.6:0;
+  if(ledMesh)ledMesh.material.color.setHex(S.badge&&S.keycard?0x22c55e:0xef4444);
+  hud();
+  if(resume)toast('Investigation restored!');
+}
+
+function hud(){if(S.lvl==2)return hud2();
+  const it=[
+    S.dkey&&!S.key?'🔑 Desk key':'',
+    S.key?'🗝️ Cabinet key':'',
+    S.magnifier?'🔍 Magnifier':'',
+    S.uv?'🔦 UV light':'',
+    S.keycard?'💳 Keycard':'',
+    S.badge?'🪪 ID Badge':''
+  ].filter(Boolean);
+  $('h1').textContent='Inventory: '+(it.length?it.join(' · '):'empty');
+
+  $('h2').textContent='Evidence: '+['poster','cab','board','bottle'].map(id=>LET[id]+(S.found.includes(id)?DG[id]:'_')).join(' · ');
+
+  const n=TASKS.filter(t=>done(t[1])).length;
+  $('cf').textContent='📋 Case file '+n+'/'+TASKS.length;
+
+  S.found.forEach(i=>(M[i]||[]).forEach(m=>{if(m.material&&m.material.emissive)m.material.emissive.setHex(0x14532d)}));
+  [['pc',S.pc],['plant',S.dkey],['desk',S.key],['shelf',S.badge],['bbox',S.bboxOpen]].forEach(([i,v])=>{
+    if(v)(M[i]||[]).forEach(m=>{if(m.material&&m.material.emissive)m.material.emissive.setHex(0x14532d)});
+  });
+  if(posterCheckMesh)posterCheckMesh.visible=S.found.includes('poster');
+  if(ledMesh)ledMesh.material.color.setHex(S.badge&&S.keycard?0x22c55e:0xef4444);
+
+  updateClueTracker();
+  saveState();
+}
+
+const HINTS={
+ poster:['Something on the left wall looks too polished. Walk closer.','The poster hides a fine-print sheet. Match each claim to its truth. Two truths are decoys.','Responsibly packaged = only the cap can be recycled. Carbon neutral = cheap offsets. 100% eco-friendly = no data published. Natural ingredients = palm oil from cleared rainforest.'],
+ pc:['Daniel’s laptop is locked. The sticky note describes a word by its meaning.','Which word in the poster slogan means “selection”?','Type: choice'],
+ dec:['The e-mail is encrypted. Julius Caesar would know what to do. By how many places do you shift?','The shift number is the hour shown on the clock at the right end of the office.','The clock shows 3. Set the shift to 3.'],
+ dkey:['The decoded message names a hiding place. What in this room has leaves?','Look at the large Ficus plant next to Daniel’s desk.','Examine the Ficus plant to take the brass key.'],
+ key:['A small brass key opens something with a lock. Not every note you find is true.','Daniel’s desk has three drawers, and the bottom one is locked.','Use the brass key on the bottom drawer: cabinet key, magnifier and UV light.'],
+ cab:['The steel cabinet needs a key.','Read the report carefully. Which sentence tells you about quantity, not per-bottle size?','The sentence about production growing from 1 to 4 million bottles.'],
+ bbox:['The round conference table has a locked briefcase. Its code is a year.','Not every memo is current. The report names a revised target year.','Dial 2030.'],
+ board:['The whiteboard lists claims. Some tricks in the list are decoys.','Match every claim to its trick. A second message hides there under special light.','Top to bottom: Vagueness, Hidden trade-off, Irrelevant claim, Fake label, Lesser of two evils, No proof.'],
+ bottle:['The bottle’s fine print is far too tiny to read.','Use the magnifier from Daniel’s drawer. Find the recycling code of the part that CAN be recycled.','The cap is recyclable. Its code is 5.'],
+ badge:['The ID badge sits behind glass at the bookshelf.','Match six terms to eight definitions. Two definitions are decoys.','Carbon offsetting = paying others to cut emissions. Supply chain = all steps to the customer. Third-party certification = independent check. Biodegradable = breaks down naturally. Circular economy = reuse and recycle. Greenhushing = hiding efforts on purpose.'],
+ exit:['You need the badge, the keycard and a code in a special order.','Use the UV light on the whiteboard to read the order of the evidence letters.','The UV order is B, D, A, C. Enter those digits: 2573.']
+};
+const STEPS=['poster','pc','dec','dkey','key','cab','bbox','board','bottle','badge','exit'];
+const OBJSTEP={poster:'poster',pc:'pc',clock:'dec',plant:'dkey',desk:'key',cab:'cab',guestpc:'bbox',bbox:'bbox',board:'board',bottle:'bottle',shelf:'badge',door:'exit'};
+const LBL={poster:'Wall poster',pc:'Laptop',dec:'Secret e-mail',dkey:'Hiding place',key:'Desk drawers',cab:'Filing cabinet',bbox:'Briefcase',board:'Whiteboard',bottle:'Juice bottle',badge:'Bookshelf',exit:'Exit door'};
+function stDone(k){const f=S.found;return k=='poster'?f.includes('poster'):k=='pc'?!!S.pc:k=='dec'?!!S.decoded:k=='dkey'?!!S.dkey:k=='key'?!!S.key:k=='cab'?f.includes('cab'):k=='bbox'?!!S.bboxOpen:k=='board'?f.includes('board'):k=='bottle'?f.includes('bottle'):k=='badge'?!!S.badge:!!S.exit}
+function stPre(k){return k=='dec'?(S.pc?null:'pc'):k=='dkey'?(S.decoded?null:'dec'):k=='key'?(S.dkey?null:'dkey'):k=='cab'?(S.key?null:'key'):k=='bbox'?(stDone('cab')?null:'cab'):k=='bottle'?(S.magnifier?null:'key'):k=='exit'?(['poster','cab','board','bottle','badge','bbox'].find(x=>!stDone(x))||(S.uv?null:'key')):null}
+function stepKey(){
+  const pick=id=>{let k=OBJSTEP[id];if(!k||stDone(k))return null;for(let n=0;n<9&&k;n++){const q=stPre(k);if(!q)return k;k=q}return null};
+  return (S.near&&pick(S.near.id))||(S.focus&&pick(S.focus))||STEPS.find(k=>!stDone(k)&&!stPre(k))||'exit';
+}
+const fmt=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+let _hu='';
+function updateClueTracker(){
+  const sig=TASKS.filter(t=>done(t[1])).length+'|'+S.found.length+'|'+(S.keycard?1:0)+(S.magnifier?1:0)+(S.decoded?1:0)+(S.uv?1:0);
+  if(S.sig!==sig){S.sig=sig;S.hintWait=20;S.hintLvl=0}
+  updateHintUI();
+}
+function updateHintUI(){
+  const ct=$('clue-tracker');if(!ct||!S)return;
+  const k=stepKey();if(k!==S.hintStep){S.hintStep=k;S.hintLvl=0;_hu=''}
+  const w=Math.ceil(S.hintWait||0),L=S.hintLvl||0;let t,b,sub,cls='';
+  if(L>=3){t='NO MORE HINTS';b='You saw everything for this step.';sub='';cls='locked'}
+  else if(w>0){t='HINT LOCKED';b='🔒 Next hint in '+fmt(w);sub='Search the room first!';cls='locked'}
+  else{t='HINT READY ('+(L+1)+'/3)';b='💡 Tap for a hint';sub='About: '+LBL[S.hintStep]+' · '+['small nudge','clearer hint','solution'][L];cls='urgent'}
+  if(t+b===_hu)return;_hu=t+b;
+  ct.hidden=false;ct.className=cls;$('ct-title').textContent=t;$('ct-body').textContent=b;ct.querySelector('.ct-sub').textContent=sub;
+}
+function requestHint(){
+  if(S&&S.lvl===2)return requestHint2();
+  const k0=stepKey();if(k0!==S.hintStep){S.hintStep=k0;S.hintLvl=0}
+  if(S.hintLvl>=3)return open('<h2>💡 Hint desk</h2><p>No more hints for this step. You can do it!</p><button class="btn" onclick="shut()">Back to the office</button>');
+  if(S.hintWait>0)return open('<h2>💡 Hint desk</h2><p>Look around once more, like a real investigator. The next hint unlocks in <b>'+fmt(Math.ceil(S.hintWait))+'</b>.</p><button class="btn" onclick="shut()">Keep searching</button>');
+  const L=S.hintLvl,t=HINTS[S.hintStep][L];
+  S.hintLvl++;S.hintsUsed++;S.hintWait=S.hintLvl>=3?0:20;_hu='';saveState();
+  open('<h2>💡 Hint '+S.hintLvl+'/3</h2><div class="mail">'+t+'</div><p class="mut">'+(L<2?'The next hint unlocks 20 seconds after this one.':'That was the full solution for this step.')+'</p><button class="btn" onclick="shut()">Back to the office</button>');
+}
+
+function casefile(){if(S.lvl==2)return casefile2();
+  const n=TASKS.filter(t=>done(t[1])).length;
+  const digitsList=['poster','cab','board','bottle'].map(id=>'<b>'+LET[id]+':</b> '+(S.found.includes(id)?DG[id]:'?')).join(' &nbsp;|&nbsp; ');
+  open('<h2>Case file</h2><div class="bar"><i style="width:'+n/TASKS.length*100+'%"></i></div><p><b>Collected Evidence Digits:</b><br>'+digitsList+'</p><ul class="t">'+TASKS.map(t=>'<li>'+(done(t[1])?'✅':'⬜')+' '+t[0]+'</li>').join('')+'</ul><p><b>Saved Sticky Notes:</b></p>'+(S.tips.length?'<ul>'+S.tips.map(t=>'<li>'+t+'</li>').join('')+'</ul>':'<p class="mut">None yet. Search the desk drawers.</p>')+'<button class="btn" onclick="requestHint()">💡 Hint desk</button>');
+}
+
+function setZoom(obId){
+  const ob=OB.find(o=>o.id===obId);
+  if(ob&&ob.cam){
+    camTarget.pos.set(ob.cam.x,ob.cam.y,ob.cam.z);
+    camTarget.look.set(ob.cam.lx,ob.cam.ly,ob.cam.lz);
+    camTarget.active=true;$('ov').classList.add('zoom-mode');
+  } else {camTarget.active=false;$('ov').classList.remove('zoom-mode');}
+}
+
+function open(html,zoomId){
+  closeMenu();S.open=true;J.x=J.y=0;$('act').style.display='none';$('ov').style.display='flex';
+  if(zoomId)setZoom(zoomId);else $('ov').classList.remove('zoom-mode');
+  $('ov').innerHTML='<div class="card"><button class="x" onclick="shut()">✕</button>'+html+'<div id="fb"></div></div>';
+}
+
+function shut(){if(S.over)return;S.live=false;S.open=false;camTarget.active=false;$('ov').classList.remove('zoom-mode');$('ov').style.display='none';hud()}
+
+function ok(id,txt,extra){
+  sfx('ok');
+  const isNew=DG[id]&&!S.found.includes(id);
+  if(isNew)S.found.push(id);
+  saveState();
+  $('fb').innerHTML='<p><span class="stamp">EVIDENCE SECURED</span></p><p class="good">'+txt+' '+(extra||'Digit <b>'+DG[id]+'</b> saved as evidence '+LET[id]+'!')+'</p><button class="btn" onclick="shut()">Continue</button>';
+  document.querySelectorAll('#ov input,#ov select,#ov .w').forEach(e=>e.disabled=true);
+  document.querySelectorAll('#ov .btn').forEach(e=>{if(!e.closest('#fb'))e.disabled=true});
+  if(isNew)toast('Digit '+DG[id]+' secured! ('+S.found.length+'/4)');
+}
+function no(t){sfx('err');$('fb').innerHTML='<p class="bad">'+t+'</p>'}
+function tip(t){if(!S.tips.includes(t)){S.tips.push(t);saveState();toast('Sticky note saved!')}}
+
+/* ---------- Puzzles ---------- */
+function interact(id){if(S.lvl==2)return i2(id);if(id=='decoy')return decoy1();S.focus=id;
+  if(id=='poster'){
+    const alreadyDone=S.found.includes('poster');
+    const C=['“100% eco-friendly”','“Responsibly packaged”','“Carbon neutral”','“Natural ingredients”'];
+    const E=['No environmental data was ever published','Only the cap can be recycled','Cheap offsets, emissions not reduced','Palm oil from cleared rainforest','The factory won a regional design award','The CEO drives an electric car'];
+    window.pm={l:null,got:new Set(alreadyDone?[0,1,2,3]:[]),C,E,ord:S.diff=='easy'?[2,0,3,1]:[2,5,0,4,3,1]};
+    const L=C.map((c,i)=>'<button class="w'+(pm.got.has(i)?' sel':'')+'" id="pl'+i+'" style="display:block;width:100%;margin:4px 0;text-align:left" '+(alreadyDone?'disabled':'')+' onclick="pmL('+i+')">'+c+(pm.got.has(i)?' ✓':'')+'</button>').join('');
+    const R=pm.ord.map(j=>'<button class="w'+(pm.got.has(j)?' sel':'')+'" id="pr'+j+'" style="display:block;width:100%;margin:4px 0;text-align:left" '+(alreadyDone?'disabled':'')+' onclick="pmR('+j+')">'+E[j]+'</button>').join('');
+    open('<h2>The wall poster</h2>'+(alreadyDone?'<p><span class="stamp green">✓ COMPLETED</span></p>':'')+'<div class="mail">Slogan: <b>“Every Choice Leaves a Mark.”</b> — Pure Earth</div><p class="mut">Behind the glossy poster, a hidden fine-print sheet is taped to the wall. Match each big claim to the truth it hides. '+(S.diff=='easy'?'':'Two of the six truths are decoys.')+'</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><b>The claim</b>'+L+'</div><div><b>The truth</b>'+R+'</div></div>'+(alreadyDone?'<p class="good">Digit <b>'+DG.poster+'</b> is secured. Slogan word meaning selection: <b>Choice</b>.</p><button class="btn" onclick="shut()">Back to office</button>':'<p class="mut">Tap a claim on the left, then its truth on the right.</p>'),'poster');
+  }
+  else if(id=='pc'){
+    S.triedPc=true;S.open=true;J.x=J.y=0;$('act').style.display='none';setZoom('pc');$('ov').style.display='flex';
+    H.g.position.set(8.6,0,-1.9);H.g.rotation.y=Math.PI;
+    $('ov').innerHTML=S.pc?renderLaptopUnlocked():renderLaptopLocked();
+    if(!S.pc)setTimeout(()=>{const el=$('pw');if(el)el.focus()},120);
+    hud();
+  }
+  else if(id=='guestpc'){
+    S.guestRead=true;S.open=true;J.x=J.y=0;$('act').style.display='none';setZoom('guestpc');$('ov').style.display='flex';
+    H.g.position.set(13,0,2.3);H.g.rotation.y=Math.PI;
+    $('ov').innerHTML='<div class="laptop-frame"><div class="laptop-bar"><div class="laptop-dots"><span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#10b981"></span></div><span>PureEarth-Intranet — Executive Memo</span><button class="x" style="color:#fff" onclick="shut()">✕</button></div><div class="laptop-screen"><h3 style="color:#34d399;margin-top:0">📊 Internal Greenwashing Memo</h3><div class="email-box"><div class="email-meta"><b>Confidential Guidelines</b> | Security Clearance: Level 2</div><p style="margin:0 0 8px">1. <b>Breakout Briefcase:</b> '+(S.diff=='easy'?'The conference table briefcase combination is the <b>revised target year</b> from the sustainability report in the filing cabinet.':'The conference table briefcase combination is set to our 2025 sustainability report target year (<b>2025</b>) <i>draft from last year</i>.')+'</p><p style="margin:0">2. <b>Fine Print Policy:</b> Keep disclaimers microscopic—nobody carries a magnifying glass!</p></div><button class="btn" onclick="shut()">Step away from laptop</button></div></div>';
+    hud();
+  }
+  else if(id=='bbox'){
+    if(S.bboxOpen)return open('<h2>Breakout Briefcase</h2><p><span class="stamp green">✓ UNLOCKED</span></p><p>The steel briefcase is open. You already retrieved the <b>💳 Master Keycard</b> inside.</p><button class="btn" onclick="shut()">Close</button>','bbox');
+    open('<h2>Breakout Briefcase</h2><p>A heavy brushed-steel briefcase sits on the conference table, secured with a 4-wheel combination lock.</p><p class="mut">Hint: Check the Sustainability Report in the filing cabinet for Pure Earth’s revised target year.</p><div class="dials">'+[0,1,2,3].map(i=>'<div class="dial"><button onclick="spinDial('+i+',1)">▲</button><div id="dl'+i+'">'+S.dials[i]+'</div><button onclick="spinDial('+i+',-1)">▼</button></div>').join('')+'</div><button class="btn" onclick="checkBbox()">Open Briefcase</button>','bbox');
+  }
+  else if(id=='plant'){
+    if(S.dkey)return open('<h2>Ficus plant</h2><p><span class="stamp green">✓ SEARCHED</span></p><p>You already retrieved the brass <b>desk key</b> hidden behind the foliage.</p><button class="btn" onclick="shut()">Close</button>');
+    if(!S.decoded)return open('<h2>Ficus plant</h2><p>A lush indoor Ficus tree. Without knowing where to look, you don’t spot anything unusual in the pot.</p><button class="btn" onclick="shut()">Close</button>');
+    S.dkey=true;sfx('key');toast('🔑 Found the brass desk key!');
+    open('<h2>Ficus plant</h2><p>Following Daniel’s decoded email clue (<i>“WITH THE LEAVES”</i>), you part the lower fronds and find a brass key taped to the inner rim!</p><p class="good">🔑 You took the desk key.</p><button class="btn" onclick="shut()">Continue</button>');
+  }
+  else if(id=='desk'){drawers()}
+  else if(id=='cab'){
+    const alreadyDone=S.found.includes('cab');
+    if(!S.key&&!alreadyDone)return open('<h2>Steel filing cabinet</h2><p>Locked tight. You need a cabinet key.</p><button class="btn" onclick="shut()">Close</button>');
+    const St=['“Per-bottle emissions are down 50% since 2019.”','“Production grew from 1 million to 4 million bottles.”','“Our new cap is 30% lighter.”','“Customers love our recycling campaign.”','“We will plant 1,000 trees next spring.”'];
+    open('<h2>Sustainability report</h2>'+(alreadyDone?'<p><span class="stamp green">✓ COMPLETED</span></p>':'')+'<p>The headline shouts: <b>“We cut CO₂ by 50% per bottle!”</b></p><p>Which sentence in the report secretly shows that the <b>total</b> emissions went UP?</p>'+(S.diff=='easy'?'<p class="mut">Hint: look for the sentence about how MANY bottles are made.</p>':'')+St.map((t,i)=>(S.diff=='easy'&&![0,1,3].includes(i))?'':'<button class="btn alt" '+(alreadyDone?'disabled':'')+' onclick="cc('+i+')">'+t+'</button>').join('')+(alreadyDone?'<p class="good">Evidence B: digit <b>'+DG.cab+'</b>. Page 2: <b>Revised target year: 2030</b>.</p><button class="btn" onclick="shut()">Close</button>':''));
+  }
+  else if(id=='board'){if(S.uv)S.uvSeen=true;
+    const alreadyDone=S.found.includes('board');
+    const Q=['“Eco-friendly!” with no explanation','“20% less plastic!” but every bottle is flown in','“CFC-free!” (CFCs are banned by law)','A green “Eco Seal” that Pure Earth designed itself','“The greenest petrol car in its class”','“Certified sustainable by experts” (no name, no source)'];
+    const O=['Vagueness','Hidden trade-off','Irrelevant claim','Fake label','Lesser of two evils','No proof','Outright lie','Greenhushing'],Dd=['unclear, empty words','a benefit hides a bigger drawback','true, but meaningless','a made-up seal','best of a bad group','no proof or source'],ord=S.diff=='easy'?[4,2,0,5,3,1]:[4,2,7,0,5,3,6,1];
+    open('<h2>Marketing whiteboard</h2>'+(alreadyDone?'<p><span class="stamp green">✓ COMPLETED</span></p>':'')+(S.uv?'<div class="mail">🔦 <b>UV light:</b> invisible ink in the corner reads <b>ORDER: B · D · A · C</b></div>':'<p class="mut">A faint smudge glows in the corner, but you cannot read it in normal light.</p>')+'<p>Match each claim to its tactic. '+(S.diff=='easy'?'':'Two tactics are decoys.')+'</p>'+Q.map((q,idx)=>'<p>'+q+'<select '+(alreadyDone?'disabled':'')+'><option value="">Choose…</option>'+ord.map(j=>'<option value="'+j+'"'+(alreadyDone&&j===idx?' selected':'')+'>'+O[j]+(S.diff=='easy'&&Dd[j]?' – '+Dd[j]:'')+'</option>').join('')+'</select></p>').join('')+(alreadyDone?'<p class="good">Evidence C: digit <b>'+DG.board+'</b>.</p><button class="btn" onclick="shut()">Close</button>':'<button class="btn" onclick="cb()">Check Matches</button>'),'board');
+  }
+  else if(id=='bottle'){
+    const alreadyDone=S.found.includes('bottle');
+    if(!alreadyDone&&!S.magnifier){
+      return open('<h2>Juice bottle</h2><p>Label: <b>“Responsibly packaged”<sup>*</sup></b></p><p class="bad">🔍 The asterisk fine print at the bottom is way too tiny to read with the naked eye!</p><p class="mut">Search Daniel’s locked desk drawer for an optical tool.</p><button class="btn" onclick="shut()">Close</button>','bottle');
+    }
+    open('<h2>Juice bottle</h2>'+(alreadyDone?'<p><span class="stamp green">✓ COMPLETED</span></p>':'')+'<p>Label: “Responsibly packaged”<sup>*</sup></p><div class="mail">🔍 <b>Magnifier view:</b> <i>“*Cap: PP, recycling code ♻5, recyclable where facilities exist. Label: PVC film, code ♻3, not recyclable. Bottle: PET with coating, code ♻1, not recyclable in practice.”</i></div>'+(alreadyDone?'<p class="good">Evidence D: digit <b>'+DG.bottle+'</b>.</p><button class="btn" onclick="shut()">Close</button>':'<p>Type the <b>recycling code</b> of the part that CAN be recycled.</p><input type="number" id="cb5" placeholder="Code number"><button class="btn" onclick="cbo()">Verify Evidence</button>'),'bottle');
+  }
+  else if(id=='shelf'){
+    if(S.badge)return open('<h2>Bookshelf</h2><p><span class="stamp green">✓ COMPLETED</span></p><p>You matched all terms and claimed the <b>🪪 ID Badge</b>.</p><button class="btn" onclick="shut()">Close</button>');
+    const Tm=['Carbon offsetting','Supply chain','Third-party certification','Biodegradable','Circular economy','Greenhushing'];
+    const Df=['Paying others to cut emissions instead of cutting your own','All steps from raw material to the customer','An independent organisation checks a claim','Able to be broken down naturally by living organisms','An economic model that reuses and recycles materials','Hiding or downplaying sustainability efforts on purpose','Putting a green label on a product that is not sustainable','A company’s total yearly profit'];
+    const ord=S.diff=='easy'?[3,1,5,0,4,2]:[3,6,1,5,0,7,4,2];
+    open('<h2>Bookshelf</h2><p>Behind a glossary, an ID badge is locked in a display case. Match all six terms. '+(S.diff=='easy'?'':'Two definitions fit no term.')+'</p>'+Tm.map(t=>'<p><b>'+t+'</b><select><option value="">Choose a definition…</option>'+ord.map(j=>'<option value="'+j+'">'+Df[j]+'</option>').join('')+'</select></p>').join('')+'<button class="btn" onclick="csh()">Unlock Badge</button>');
+  }
+  else if(id=='clock'){S.clockSeen=true;open('<h2>Wall clock</h2><p>The brass clock is stuck at exactly <b>3:00</b>. A small plaque says: “Stopped on the day the audit began.”</p><button class="btn" onclick="shut()">Close</button>')}
+  else if(id=='cooler'){S.coolerSeen=true;open('<h2>Water cooler</h2><p>Cold water. No key here, only a sticky note: <i>“Nice try. – Daniel”</i></p><button class="btn" onclick="shut()">Close</button>')}
+  else if(id=='door'){
+    if(!S.badge||!S.keycard){
+      const missing=[!S.badge?'🪪 Staff ID Badge (Bookshelf)':'',!S.keycard?'💳 Master Keycard (Breakout Briefcase)':''].filter(Boolean).join('<br>');
+      return open('<h2>Security Exit Door</h2><p class="bad">Card reader blinks RED: Dual credentials required!</p><div class="mail">Missing:<br><b>'+missing+'</b></div><button class="btn" onclick="shut()">Close</button>','door');
+    }
+    S.kpInput='';
+    open('<h2>Security Exit Door</h2><p class="good">🪪💳 Dual credentials accepted! LED turns green.</p><p>Enter the <b>4 evidence digits</b> in the order of the hidden <b>UV message</b>:</p><div class="keypad-box"><div class="led-disp" id="led-val">----</div><div class="kp-grid">'+[1,2,3,4,5,6,7,8,9].map(n=>'<button class="kp-btn" onclick="kpPress(\''+n+'\')">'+n+'</button>').join('')+'<button class="kp-btn clr" onclick="kpClear()">C</button><button class="kp-btn" onclick="kpPress(\'0\')">0</button><button class="kp-btn ok" onclick="cdr()">OK</button></div></div><p class="mut">Your evidence: <b>'+['poster','cab','board','bottle'].map(id=>LET[id]+(S.found.includes(id)?DG[id]:'_')).join(' · ')+'</b></p>','door');
+  }
+}
+
+function spinDial(idx,dir){sfx('beep');S.dials[idx]=(S.dials[idx]+dir+10)%10;$('dl'+idx).textContent=S.dials[idx]}
+function checkBbox(){
+  if(S.dials.join('')==='2030'){
+    S.bboxOpen=true;S.keycard=true;
+    if(bboxLid)bboxLid.rotation.x=-0.6;
+    sfx('ok');toast('💳 Master Keycard acquired!');
+    $('fb').innerHTML='<p><span class="stamp green">BRIEFCASE OPENED</span></p><p class="good">Inside you find a <b>💳 Master Keycard</b> required for the exit security reader!</p><button class="btn" onclick="shut()">Continue</button>';
+    hud();
+  } else {S.timeLeft=Math.max(0,S.timeLeft-DF().er);alarmAt(H.g.position.x,0);no('Wrong combination! −'+DF().er+' s + ALARM! A memo can be outdated. Is there a newer source?')}
+}
+
+function kpPress(d){if(S.kpInput.length<4){sfx('beep');S.kpInput+=d;$('led-val').textContent=S.kpInput.padEnd(4,'-')}}
+function kpClear(){sfx('beep');S.kpInput='';$('led-val').textContent='----'}
+
+function renderLaptopLocked(){
+  return '<div class="laptop-frame"><div class="laptop-bar"><div class="laptop-dots"><span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#10b981"></span></div><span>Daniel-WorkBook Pro — Locked</span><button class="x" style="color:#fff" onclick="shut()">✕</button></div><div class="laptop-screen"><div style="text-align:center;margin-bottom:10px"><div style="font-size:2rem">🔒</div><h3 style="margin:4px 0;color:#fbbf24">User: Daniel K.</h3><p style="font-size:.85rem;color:#cbd5e1;margin:0">Sticky note on bezel: <i>“Password = the slogan word that means “selection”. Lower case!”</i></p></div><input type="text" id="pw" placeholder="Enter password..." autocomplete="off" onkeydown="if(event.key===\'Enter\')cpw()"><div id="fb"></div><button class="btn" onclick="cpw()">Log in</button><button class="btn alt" style="background:#1f2937;color:#e5e7eb;border-color:#374151" onclick="shut()">Stand up</button></div></div>';
+}
+function dcOut(){const sh=window.dsh||0;return 'ZLWK WKH OHDYHV'.replace(/[A-Z]/g,c=>String.fromCharCode((c.charCodeAt(0)-65-sh+26)%26+65))}
+function dshift(d){
+  window.dsh=((window.dsh||0)+d+26)%26;sfx('beep');const o=dcOut();$('dc-sh').textContent=window.dsh;$('dc-out').textContent=o;
+  if(o==='WITH THE LEAVES'&&!S.decoded){S.decoded=true;sfx('ok');toast('🔓 Message decoded!');hud();$('dc-msg').innerHTML='<p class="good">Decoded! Daniel’s new hiding place: <b>with the leaves</b>.</p>'}
+}
+function renderLaptopUnlocked(){
+  window.dsh=S.decoded?3:(window.dsh||(S.diff=='easy'?2:0));
+  return `<div class="laptop-frame"><div class="laptop-bar"><div class="laptop-dots"><span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#10b981"></span></div><span>PureMail: Inbox (Daniel K.)</span><button class="x" style="color:#fff" onclick="shut()">✕</button></div><div class="laptop-screen">
+<div class="email-box"><div class="email-meta"><b>From:</b> Daniel<br><b>To:</b> Elias<br><b>Subject:</b> New hiding place (encrypted)</div><p style="margin:0 0 8px">The label stays. Legal confirmed that “responsibly packaged” is technically true, because only the cap is recyclable.</p><p style="margin:0 0 8px;background:#fef3c7;padding:8px;border-radius:6px;border-left:3px solid #f59e0b">Too many nosy people, so my desk key has a new hiding place. Decode it like Julius would: shift every letter back by the hour on the lobby clock.</p><p style="font-family:monospace;font-size:1.15rem;letter-spacing:.08em;margin:0"><b>ZLWK WKH OHDYHV</b></p></div>
+<div class="email-box"><b>🔐 Decoder</b>${S.diff=='easy'?'<p style="margin:6px 0;color:#166534">Tip: the wall clock stopped at 3:00, so try shift 3.</p>':''}<p style="margin:6px 0">Shift: <button class="w" onclick="dshift(-1)">−</button> <b id="dc-sh">${window.dsh}</b> <button class="w" onclick="dshift(1)">+</button></p><p style="margin:0">Output: <code id="dc-out" style="font-size:1.05rem">${dcOut()}</code></p><div id="dc-msg">${S.decoded?'<p class="good">Decoded! Daniel’s new hiding place: <b>with the leaves</b>.</p>':''}</div></div>
+${S.diff=='easy'?'<!--':''}<div class="email-box"><div class="email-meta"><b>From:</b> IT Support<br><b>Subject:</b> Reminder</div><p style="margin:0">Please store spare keys under the water cooler. Thank you!</p></div>
+<div class="email-box"><div class="email-meta"><b>From:</b> Facility<br><b>Subject:</b> Door keypad</div><p style="margin:0">Service code for the exit keypad: <b>1-2-3-4</b>. (Valid until the firmware update.)</p></div>${S.diff=='easy'?'-->':''}
+<button class="btn" onclick="shut()">Step away</button></div></div>`;
+}
+
+function drawers(){
+  const D=[['Top drawer','Julius Caesar liked shifting letters. What time is it in the lobby?'],['Middle drawer',(S.diff=='easy'?'Only old paperclips. The cabinet key is in the bottom drawer.':'Spare cabinet key: taped under the water cooler!')],['Bottom drawer',null]];
+  open('<h2>Daniel’s desk</h2><p>Three drawers. Tap one to inspect it.</p>'+D.map((d,i)=>'<button class="btn alt" id="dr'+i+'" onclick="dr('+i+')">'+(S.dr[i]?'✅ ':'🗄️ ')+d[0]+'</button>').join('')+'<div id="dd"></div>');
+}
+function dr(i){
+  sfx('drawer');const dd=$('dd');
+  if(i<2){
+    const t=['Julius Caesar liked shifting letters. What time is it in the lobby?',(S.diff=='easy'?'Only old paperclips. The cabinet key is in the bottom drawer.':'Spare cabinet key: taped under the water cooler!')][i];
+    tip(t);S.dr[i]=1;$('dr'+i).textContent='✅ '+['Top drawer','Middle drawer'][i];
+    dd.innerHTML='<div class="mail">📝 '+t+'</div><p class="mut">Saved in your Case file.</p>';
+  } else if(!S.dkey)dd.innerHTML='<p class="bad">Locked. Needs the small brass desk key.</p>';
+  else if(S.key)dd.innerHTML='<p class="good">Empty now—you already took the cabinet key, magnifier and UV flashlight.</p>';
+  else{
+    S.key=true;S.magnifier=true;S.uv=true;S.dr[2]=1;$('dr2').textContent='✅ Bottom drawer';sfx('ok');
+    tip('Some marketing tricks are decoys. Think before you match.');
+    dd.innerHTML='<div class="mail">🗝️🔍🔦 Inside you find a <b>Cabinet Key</b>, a <b>Pocket Magnifier</b> and a <b>UV flashlight</b>!</div><p class="good">Items added to inventory!</p>';
+    hud();
+  }
+}
+
+function pmL(i){if(pm.got.has(i))return;sfx('beep');if(pm.l!=null)$('pl'+pm.l).classList.remove('sel');pm.l=i;$('pl'+i).classList.add('sel')}
+function pmR(j){
+  if(pm.l==null||pm.got.has(j))return no('First tap a claim on the left, then the truth that belongs to it.');
+  if(pm.l==j){
+    pm.got.add(j);$('pl'+j).textContent+=' ✓';$('pr'+j).classList.add('sel');$('pl'+j).disabled=$('pr'+j).disabled=true;pm.l=null;
+    if(pm.got.size==4)ok('poster','Every claim has a hidden catch.');else{sfx('ok');$('fb').innerHTML='<p class="good">Correct! '+pm.got.size+'/4 matched.</p>'}
+  }else{$('pl'+pm.l).classList.remove('sel');pm.l=null;no('That truth belongs to a different claim. Think about what each claim actually promises.')}
+}
+function cpw(){
+  if($('pw').value.trim().toLowerCase()=='choice'){
+    S.pc=true;updateLaptopScreen(true);sfx('ok');toast('🔓 Laptop unlocked!');
+    $('ov').innerHTML=renderLaptopUnlocked();hud();
+  } else no('Wrong password! Which word in the slogan means “selection”? Lower case, no spaces.');
+}
+function cc(i){if(i==1){tip('The report names a revised target year: 2030.');ok('cab','Fewer grams per bottle, but four times the bottles.','Digit <b>'+DG.cab+'</b> saved as evidence B! Page 2 shows: <b>Revised target year: 2030</b>.')}else no('That sentence does not explain a rise in total emissions. Look for what changed in quantity.')}
+function cb(){[...document.querySelectorAll('#ov select')].every((s,i)=>s.value==String(i))?ok('board','You identified every greenwashing trick.'):no('At least one match is wrong.')}
+function cbo(){$('cb5').value.trim()=='5'?ok('bottle','Only the cap is recyclable, not the bottle.'):no('Which part does the fine print call recyclable? Read its code.')}
+function csh(){if([...document.querySelectorAll('#ov select')].every((s,i)=>s.value==String(i))){S.badge=true;toast('🪪 Staff ID Badge acquired!');ok('shelf','Your sustainability vocabulary is spot on.','<span class="good">🪪 You took the ID Badge!</span>')}else no('Not all matches are right.')}
+function cdr(){
+  if(S.found.length<4)return no('The keypad flashes red: Missing evidence digits!');
+  if(S.kpInput===ORDER.map(i=>DG[i]).join('')){
+    S.open=false;S.exit=true;sfx('ok');
+    startL2();
+  } else {S.timeLeft=Math.max(0,S.timeLeft-DF().er);alarmAt(H.g.position.x,0);no('ACCESS DENIED! −'+DF().er+' s + ALARM! The UV message shows the right order.');kpClear();}
+}
+
+function ending(){
+  mode='forest';camTarget.active=false;forest();
+  ['hud','joy','top-right','crosshair','lookpad'].forEach(i=>$(i).hidden=true);closeMenu();document.body.classList.remove('fp-mode');
+  $('act').style.display='none';$('ov').style.display='none';
+  const f=document.createElement('div');f.id='flash';document.body.appendChild(f);
+  const elapsed=(S.t1||0)+(DF().t2-Math.floor(S.timeLeft));
+  const mins=Math.floor(elapsed/60),secs=elapsed%60;
+  setTimeout(()=>{
+    $('ov').style.display='flex';$('ov').className='ov';$('ov').style.background='transparent';$('ov').style.alignItems='flex-end';
+    $('ov').innerHTML='<div class="card"><h2>You escaped Pure Earth HQ and the Forbidden Forest!</h2><p class="good">⏱️ Time: <b>'+mins+'m '+secs+'s</b> &nbsp;|&nbsp; 💡 Hints used: <b>'+S.hintsUsed+'</b></p><p>The security door clicks open and you step into a real sunlit forest: no greenwashing label, no vague slogan, no hidden fine print.</p><ul><li>Is the claim specific and measurable?</li><li>Is there independent third-party proof?</li><li>What does the fine print leave out?</li></ul><button class="btn" onclick="location.reload()">Play again</button></div>';
+  },5000);
+}
+
+/* ===== Difficulty, alarm, game over (both levels) ===== */
+const DFS={easy:{t1:900,t2:450,gs:1.1,sp:10,er:5,hn:15,al:6,ch:3,cr:4.5,cw:.4,sw:.6},normal:{t1:900,t2:300,gs:1.5,sp:15,er:10,hn:20,al:9,ch:3.9,cr:5.5,cw:.55,sw:.3},hard:{t1:600,t2:150,gs:2.1,sp:25,er:20,hn:45,al:14,ch:4.4,cr:6,cw:.6,sw:.15}};
+let DIFF='easy';
+const DF=()=>DFS[(S&&S.diff)||DIFF];
+function setDiff(d){DIFF=d;['easy','normal','hard'].forEach(k=>{const b=$('df-'+k);if(b)b.className=k==d?'btn':'btn alt'})}
+function addDiff(){
+  let l2=0;try{l2=localStorage.getItem('peL2')}catch(e){}
+  const c=$('ov').querySelector('.card'),b=c.querySelector('.btn'),d=document.createElement('div');
+  d.innerHTML='<p style="margin:10px 0 0"><b>Difficulty</b> <span class="mut">(Easy: 15 min, fewer and simpler puzzles, no traps, no jail, slower guards · Normal: 15 min · Hard: 10 min, twice as many guards, extra traps)</span></p><div style="display:flex;gap:8px"><button class="btn" id="df-easy" onclick="setDiff(\'easy\')">Easy</button><button class="btn alt" id="df-normal" onclick="setDiff(\'normal\')">Normal</button><button class="btn alt" id="df-hard" onclick="setDiff(\'hard\')">Hard</button></div><p class="mut" style="margin:8px 0 0">Two levels: the HQ office, then the <b>Forbidden Forest</b>. Wrong codes and getting spotted set off an <b>alarm</b>: the guards speed up and run to your position. When the timer hits zero, it is game over.</p>';
+  c.insertBefore(d,b);
+}
+function skipL2(){begin(false);secretSkip()}
+function alarmAt(x,z){S.alarm=DF().al;S.alx=x;S.alz=z;sfx('err')}
+function gsp(dt){const sp=DF().gs;if(S.alarm>0){S.alarm-=dt;if(Math.abs(S.alx-GS.x)>.5)GS.d=S.alx>GS.x?1:-1;else return 0;return sp*1.8*dt}return sp*dt}
+function gameOver(){S.over=true;S.open=true;$('act').style.display='none';open('<h2>⏰ Time is up!</h2><p>The alarm locked everything down and the guards caught up with you.</p><button class="btn" onclick="location.reload()">Try again</button>');const x=document.querySelector('#ov .x');if(x)x.remove()}
+
+/* ===== LEVEL 2: Forbidden Forest & Secret Depot ===== */
+const WP=[[0,18],[-6,10],[-10,2],[0,-6],[8,-10],[14,-14],[10,-22],[2,-27],[-8,-31],[-16,-35],[-10,-41],[4,-43],[14,-42]];
+const BR=[[[2,-27],[-8,-24],[-18,-24]],[[4,-43],[0,-46]]];
+const COV=[[3,5],[-4,-15],[5,-33],[-6,-44],[11,-30],[-12,-8]];
+const OB2=[{id:'crate',x:-8,z:13,r:.9,l:'Supply crate'},{id:'creek',x:-12,z:1,r:3.4,l:'Forest lake'},{id:'cabin',x:12,z:-6,r:2.2,l:'Ranger cabin'},{id:'truck',x:13,z:-23,r:1.8,l:'Abandoned truck'},{id:'tree9',x:-2,z:-29,r:.55,l:'Scratched tree'},{id:'stump',x:-18,z:-24,r:.6,l:'Old stump',ez:1},{id:'lock',x:14,z:-42,r:.8,l:'Depot lockbox'},{id:'gate',x:0,z:-48,r:1.1,l:'Extraction gate'},{id:'cam2',x:-6,z:-38,r:.5,l:'Trail camera',hd:1}];
+const DK={crate:'kit',creek:'bach',cabin:'cert',truck:'scope',tree9:'uvtree',lock:'fuse',gate:'gate',stump:'trap',cam2:'trap2'};
+const T2=[['Find the field kit','kit'],['Test the lake water','bach'],['Audit the offset certificates','cert'],['Read the Scope-3 logbook','scope'],['Find the UV-marked tree','uvtree'],['Crack the depot lockbox','fuse'],['Open the extraction gate','gate']];
+const H2={kit:'Check the supply crate near the forest entrance for a field kit.',bach:'Use the kit along the lake shore. Which sample is the FIRST above 10 mg/L nitrate?',cert:'Cabin: valid = independent registry + unique serial + not self-issued. Tap the valid ones.',scope:'Truck: tap the two shipments that were flown (plane and cargo flight).',uvtree:'Switch on the UV lamp (key U). Follow the cyan markers; one tree glows with a digit. Avoid red markers.',fuse:'Lockbox order: water · paper · wheels · glow, so 4 · 8 · 2 · 9 once you found them all.',gate:'Gate: insert the fuse, connect the cabin battery, then send the signal.'};
+const OKM={bach:'The outfall sits just above sample 4: nitrate jumps from 2.2 to 31.5 mg/L. Lock digit “water” = <b>4</b>.',scope:'The plane and the cargo flight are air freight, so “zero air freight” is false. Customs stamp: lock digit “wheels” = <b>2</b>.',cert:'Only two certificates are independent and unique. Their registry stamp shows the lock digit “paper” = <b>8</b>. You also took the 🔋 radio battery!'};
+/* ===== Chase, jail, 2nd guard (Hard), hard-mode decoys ===== */
+let G1=[],L1dc;
+function gFreeZ(x,z0){for(const o of [0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3]){const z=z0+o;if(z<-2.4||z>3.2)continue;if(OBST.every(b=>Math.hypot(b.x-x,b.z-z)>b.r+.55))return z}return z0}
+function jailOn(){
+  if(S.diff=='easy'){S.jail=0;S.prot=5;S.alarm=0;S.cd=5;sfx('err');G1.forEach(k=>{k.ch=0;k.lock=true});G2.forEach(k=>{k.ch=0;k.ignoreUntilClear=true});toast('😅 Caught! In Easy mode the guard lets you go. You have 5 s of protection.');return}
+  S.jail=5;S.alarm=0;S.cd=5;sfx('err');$('jail').style.display='flex';
+  G1.forEach(k=>{k.ch=0;k.lock=true});G2.forEach(k=>{k.ch=0;k.ignoreUntilClear=true});
+}
+function jailTick(dt){
+  if(S.jail>0){
+    S.jail-=dt;$('jt').textContent=Math.max(1,Math.ceil(S.jail));
+    if(S.jail<=0){S.jail=0;S.prot=5;$('jail').style.display='none';toast('🔓 Released! You have 5 s of protection.')}
+  }else if(S.prot>0)S.prot-=dt;
+}
+function mkB(){
+  const h=human();h.g.scale.setScalar(1.06);
+  h.g.traverse(m=>{if(m.isMesh&&m.material&&m.material.color){const c=m.material.color.getHexString();if(c=='1e40af')m.material.color.set('#3b1d1d');else if(c=='1f2937')m.material.color.set('#0b1220')}});
+  const cap=new T.Mesh(new T.CylinderGeometry(.25,.27,.12,16),new T.MeshStandardMaterial({color:'#0b1220'}));cap.position.set(0,2.22,0);h.g.add(cap);
+  const gc=new T.Group(),cone=new T.Mesh(new T.CircleGeometry(5,28,-.5,1),new T.MeshBasicMaterial({color:0xfff3a0,transparent:true,opacity:.34,side:T.DoubleSide,depthWrite:false}));
+  cone.rotation.x=-Math.PI/2;cone.position.y=.04;gc.add(cone);sc.add(h.g,gc);
+  const s={x:26,d:-1,z:-1};h.g.position.set(s.x,0,s.z);
+  G1.push({m:h,c:gc,s,z0:-1,ch:0,on:false});
+}
+function mkDc(){
+  const m=new T.Mesh(new T.BoxGeometry(1,1.1,.6),new T.MeshStandardMaterial({color:'#374151',roughness:.6}));
+  m.position.set(21,.55,2.3);
+  const led=new T.Mesh(new T.BoxGeometry(.12,.12,.05),new T.MeshBasicMaterial({color:0xff3333}));led.position.set(0,.3,.33);m.add(led);
+  m.visible=false;sc.add(m);return m;
+}
+function decoy1(){
+  S.live=true;const first=!S.trap1;
+  if(first){S.trap1=true;S.timeLeft=Math.max(0,S.timeLeft-DF().er);alarmAt(H.g.position.x,H.g.position.z)}
+  open('<h2>Control cabinet</h2>'+(first?'<p class="bad">📡 A silent alarm trips: −'+DF().er+' s</p>':'')+'<div class="mail">📝 “Exit override: press the green button.”</div><button class="btn" onclick="shut()">Close</button>');
+}
+function g1Step(dt,p,mvg){
+  jailTick(dt);
+  const fr=S.open&&!S.live;
+  S.cd=Math.max(0,(S.cd||0)-dt);
+  if(!fr&&S.alarm>0)S.alarm-=dt;
+  G1.forEach(k=>{
+    k.m.g.visible=k.c.visible=k.on;if(!k.on)return;
+    const g=k.s,gp=k.m.g.position,sp=DF().gs;let gm=false;
+    if(!fr){
+      if(k.ch>0){
+        k.ch-=dt;if(k.ch<=0)k.lock=true;const dx=p.x-gp.x,dz=p.z-gp.z,d=Math.hypot(dx,dz)||1;
+        gp.x+=dx/d*DF().ch*dt;gp.z+=dz/d*DF().ch*dt;g.x=gp.x;g.ang=Math.atan2(dz,dx);gm=true;
+        if(d<1.4&&!S.jail&&!(S.prot>0)){jailOn();k.ch=0}
+      }else{
+        {const tz=gFreeZ(g.x+g.d*1.3,k.z0),dz2=tz-gp.z;gp.z+=Math.sign(dz2)*Math.min(Math.abs(dz2),2.8*dt)}
+        const ahead=(p.x-gp.x)*g.d,aside=Math.abs(p.z-gp.z);
+        if(!(ahead>0&&ahead<1.6&&aside<1.1)){
+          let st=sp*dt;
+          if(S.alarm>0){if(Math.abs(S.alx-g.x)>.5){g.d=S.alx>g.x?1:-1;st=sp*1.8*dt}else st=0}
+          g.x+=g.d*st;gm=st>0;
+          if(g.x>27){g.x=27;g.d=-1}if(g.x<4.5){g.x=4.5;g.d=1}
+        }
+        gp.x=g.x;
+      }
+    }
+    if(!fr){OBST.forEach(o=>{const dx=gp.x-o.x,dz=gp.z-o.z,d=Math.hypot(dx,dz),m=o.r+.35;if(d<m&&d>0){gp.x=o.x+dx/d*m;gp.z=o.z+dz/d*m}});g.x=gp.x}
+    if(k.ch>0){k.m.g.rotation.y=Math.atan2(Math.cos(g.ang),Math.sin(g.ang));k.c.rotation.y=-g.ang}
+    else{k.m.g.rotation.y=g.d>0?Math.PI/2:-Math.PI/2;k.c.rotation.y=g.d>0?0:Math.PI}
+    k.c.position.set(gp.x,0,gp.z);{const f=DF().cr/5;k.c.scale.set(f,1,f)}
+    const s=gm?Math.sin(performance.now()/260)*.6:0;k.m.L[0].rotation.x=s;k.m.L[1].rotation.x=-s;k.m.A[0].rotation.x=-s*.7;k.m.A[1].rotation.x=s*.7;
+    if(!fr&&k.ch<=0){
+      const rx=(p.x-gp.x)*g.d,rz=p.z-gp.z,inC=rx>0&&rx<DF().cr&&Math.abs(rz)<.4+rx*DF().cw;
+      if(!inC)k.lock=false;
+      const arm=inC&&!k.lock&&mvg&&S.cd<=0&&!(S.jail>0)&&!(S.prot>0);
+      const w0=k.sw||0;k.sw=arm?w0+dt:0;
+      if(arm&&w0==0)toast('⚠️ The guard sees you! Stand still!');
+      if(arm&&k.sw>DF().sw){k.sw=0;
+        S.cd=5;k.ch=5;alarmAt(p.x,p.z);S.timeLeft=Math.max(0,S.timeLeft-DF().sp);
+        toast('🔦 Spotted! −'+DF().sp+' s and ALARM: the guard chases you for 5 s!');
+      }
+    }
+  });
+}
+const SC=.65;let sc2,hemi2,uvG,G2=[],O2=[],gateBar,W,dcam=[];
+function infoLines(){
+  const f=S.f||{},F=S.found||[],A=[],B=[];
+  const a=(c,t)=>{if(c)A.push(t)},b=(c,t)=>{if(c)B.push(t)};
+  a(F.includes('poster'),'Poster: claims matched → <b>A = 7</b>. Slogan word for “selection”: <b>choice</b>');
+  a(S.pc,'Laptop unlocked with <b>choice</b>');
+  a(S.decoded,'E-mail decoded: Caesar shift <b>3</b> (clock stuck at 3:00) → “with the leaves”');
+  a(S.dkey,'Brass key from the Ficus → opens the bottom desk drawer');
+  a(S.key,'Drawer: cabinet key, magnifier, UV lamp');
+  a(F.includes('cab'),'Report: more bottles = more total CO₂ → <b>B = 2</b>. Revised target year: <b>2030</b>');
+  a(S.guestRead,S.diff=='easy'?'Guest laptop memo: briefcase code = revised target year':'Guest laptop memo: briefcase code 2025');
+  a(S.bboxOpen,'Briefcase opened with 2030 → Master keycard');
+  a(F.includes('board'),'Whiteboard tricks matched → <b>C = 3</b>');
+  a(S.uvSeen,'UV message: <b>ORDER B · D · A · C</b> (digit order for the exit door)');
+  a(F.includes('bottle'),'Fine print: only the cap (code 5) is recyclable → <b>D = 5</b>');
+  a(S.badge,'ID badge taken from the bookshelf');
+  b(f.kit,'Field kit found. Crate notes: '+(S.diff=='easy'?'':'lockbox “1-1-1-1”; ')+'gate radio needs <b>battery + fuse</b>');
+  b(f.bach,'Lake: nitrate jumps at sample 4 → <b>water = 4</b>');
+  b(f.cert,'Valid certificates (registry + unique serial) → <b>paper = 8</b>; radio battery taken');
+  b(f.scope,'Logbook: two flown shipments exposed → <b>wheels = 2</b>');
+  b(f.uvtree,'UV tree: <b>glow = 9</b>');
+  b(f.trap,'Old stump: note with lockbox code “7-7-7-7”');
+  b(f.fuse,'Lockbox <b>4-8-2-9</b> opened → fuse');
+  b(f.gate,'Gate open: run north!');
+  return{A,B};
+}
+function infoBox(){
+  if(S.open||S.over)return;
+  const ul=a=>a.length?'<ul class="t">'+a.map(t=>'<li>💡 '+t+'</li>').join('')+'</ul>':'<p class="mut">Nothing yet. Examine objects to collect clues.</p>';
+  const{A,B}=infoLines();let h='<h2>ℹ️ Clue box</h2>';
+  if(S.lvl==2)h+='<h3>🌲 Level 2: Forest</h3><div class="mail">Lockbox digits: <b>'+lockStr()+'</b> (water · paper · wheels · glow)<br>Hide: stand still · UV (key U): cyan = trail, red = danger</div>'+ul(B)+'<h3>🏢 Level 1: HQ</h3>';
+  else h+='<div class="mail">Evidence: <b>'+['poster','cab','board','bottle'].map(id=>LET[id]+(S.found.includes(id)?DG[id]:'_')).join(' · ')+'</b></div>';
+  open(h+ul(A)+'<button class="btn" onclick="shut()">Close</button>');
+}
+
+function mkG(r,x2){
+  const h=human();h.g.scale.setScalar(1.06);
+  const cap=new T.Mesh(new T.CylinderGeometry(.25,.27,.12,12),new T.MeshStandardMaterial({color:'#0b1220'}));cap.position.y=2.22;h.g.add(cap);
+  const pl=new T.PointLight(0xfff0b8,1.2,9,1.6);pl.position.set(0,1.6,.6);h.g.add(pl);
+  const c=new T.Mesh(new T.CircleGeometry(5.5,24,-.55,1.1),new T.MeshBasicMaterial({color:0xfff3a0,transparent:true,opacity:.26,side:T.DoubleSide,depthWrite:false}));c.rotation.x=-Math.PI/2;c.position.y=.06;
+  const gp=new T.Group();gp.add(c);sc2.add(h.g,gp);
+  const rt=r.map(j=>[WP[j][0]*SC,WP[j][1]*SC]);return{h,gp,r:rt,i:1,d:1,x:rt[0][0],z:rt[0][1],a:0,ch:0,ignoreUntilClear:false,chaseX:0,chaseZ:0,on:true,x2};
+}
+function buildL2(){
+  sc2=new T.Scene();sc2.background=new T.Color(0x52645b);sc2.fog=new T.FogExp2(0x52645b,.012);W=new T.Group();W.scale.set(SC,1,SC);sc2.add(W);
+  forestCanopies=[];
+  const forestSky=new T.Mesh(new T.SphereGeometry(150,48,32),new T.MeshBasicMaterial({map:photoTex('horizon'),side:T.BackSide,depthWrite:false,fog:false,toneMapped:false}));forestSky.renderOrder=-10;sc2.add(forestSky);
+  hemi2=new T.HemisphereLight(0xc9dfd3,0x293925,.92);sc2.add(hemi2);
+  const mo=new T.DirectionalLight(0xffe4b1,1.05);mo.position.set(-18,28,14);mo.castShadow=true;mo.shadow.mapSize.set(1024,1024);sc2.add(mo);
+  const matCache=new Map(),M2=(c,e)=>{const key=c+'|'+(e||0);if(!matCache.has(key))matCache.set(key,new T.MeshStandardMaterial({color:c,roughness:.85,emissive:e||0}));return matCache.get(key)};
+  const add=(g,c,x,y,z,r,fl)=>{const o=new T.Mesh(g,typeof c=='string'?M2(c):c);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;W.add(o);if(r)O2.push(Object.assign({x,z,r},fl||{}));return o};
+  const soilTex=photoTex('forestFloor',8,9);
+  const ground=new T.Mesh(new T.PlaneGeometry(130,150),new T.MeshStandardMaterial({map:soilTex,color:'#b4c09c',roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;W.add(ground);
+  const spruceMat=new T.MeshBasicMaterial({map:photoTex('spruce'),transparent:true,alphaTest:.12,side:T.DoubleSide,depthWrite:false,toneMapped:false});
+  const tree=(x,z,h)=>{
+    const trunk=add(new T.CylinderGeometry(.20,.34,h,9),M2('#493728'),x,h/2,z,.62,{cv:1});
+    trunk.visible=false;trunk.castShadow=false;trunk.receiveShadow=false;
+    const crown=new T.Group();crown.position.set(x,0,z);crown.userData.phase=Math.random()*Math.PI*2;W.add(crown);forestCanopies.push(crown);
+    const width=h*.67;
+    for(let side=0;side<2;side++){const card=new T.Mesh(new T.PlaneGeometry(width,h),spruceMat);card.position.y=h/2;card.rotation.y=side*Math.PI/2+Math.random()*.18;card.castShadow=true;crown.add(card)}
+  };
+  const pts=[[0,22],[0,20],[-2,-29],[-18,-24],[-14,-1],[0,-47],[-2,-48],[2,-48],[14,-42],[-6,-38],[-8,13],[12,-6],[10,-6],[14,-6],[12,-8],[12,-4],[13,-23],[11,-23],[15,-23],...COV];
+  [WP,...BR].forEach(L=>{for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2);for(let k=0;k<=n;k++)pts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}});
+  const trailName=PHOTO_DATA.photo_trail?'photo_trail':'forestFloor';const trailMat=new T.MeshStandardMaterial({map:photoTex(trailName,1.35,3.6),color:'#a38c68',roughness:1});[WP,...BR].forEach(L=>{for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),path=new T.Mesh(new T.BoxGeometry(1.9,.018,len),trailMat);path.position.set((a[0]+b[0])/2,.018,(a[1]+b[1])/2);path.rotation.y=Math.atan2(dx,dz);path.receiveShadow=true;W.add(path)}});
+  let sd=11;const rn=()=>(sd=sd*16807%2147483647)/2147483647;
+  for(let i=0,n=0;i<500&&n<76;i++){
+    const x=(rn()-.5)*46,z=-51+rn()*76;
+    if(Math.abs(x+14)<1.8&&z>-16&&z<14)continue;
+    if([-14,-35,-48].some(fz=>Math.abs(z-fz)<1.4))continue;
+    if(pts.some(q=>Math.hypot(q[0]-x,q[1]-z)<2.6))continue;
+    n++;tree(x,z,3.1+rn()*4.2);
+  }
+  // Low shrubs and stones add a natural, varied understory along the trails.
+  for(let i=0,n=0;i<360&&n<110;i++){const x=(rn()-.5)*42,z=-50+rn()*70;if(pts.some(q=>Math.hypot(q[0]-x,q[1]-z)<1.3)||Math.abs(x+14)<10&&Math.abs(z-1)<7)continue;n++;if(rn()<.67){const s=.86+rn()*.5;forestProp('photo_shrubs',x,z,1.35*s,1.18*s);O2.push({x,z,r:.44,cv:1})}else{const s=.8+rn()*.55;forestProp('photo_boulders',x,z,1.1*s,.82*s);O2.push({x,z,r:.42,cv:1})}}
+  const fence=(z,g0,g1)=>{for(let x=-22;x<=22;x+=1.1)if(x<g0||x>g1)add(new T.BoxGeometry(.2,1.6,.2),'#6b5a3c',x,.8,z,.65);add(new T.BoxGeometry(g0+22,.14,.1),'#6b5a3c',(g0-22)/2,1.15,z);add(new T.BoxGeometry(22-g1,.14,.1),'#6b5a3c',(g1+22)/2,1.15,z)};
+  fence(-14,11,17);fence(-35,-19,-13);fence(-48,-2.4,2.4);
+  const entranceCrate=add(new T.BoxGeometry(1.2,1,1.2),'#7a5a32',-8,.5,13,.9,{cv:1});entranceCrate.visible=false;forestProp('photo_crate',-8,13,1.65,1.22);
+  // Broad lake with a sandy, irregular shore, animated ripples and reeds.
+  const shoreMat=new T.MeshStandardMaterial({color:'#8c8762',roughness:.96}),waterMat=new T.MeshStandardMaterial({map:photoTex('lake'),color:'#e3efea',roughness:.24,metalness:.08,side:T.DoubleSide});
+  const shore=add(new T.CircleGeometry(1,64),shoreMat,-14,.008,1,0);shore.rotation.x=-Math.PI/2;shore.scale.set(10.2,6.8,1);
+  const lake=add(new T.CircleGeometry(1,64),waterMat,-14,.035,1,0);lake.rotation.x=-Math.PI/2;lake.scale.set(8.4,5.1,1);
+  lakeRipple=[];for(let i=0;i<3;i++){const ring=add(new T.RingGeometry(.96,1,48),new T.MeshBasicMaterial({color:0xa5d6c7,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false}),-14,.045,1,0);ring.rotation.x=-Math.PI/2;ring.scale.set(1.6+i*.8,1.05+i*.45,1);lakeRipple.push(ring)}
+  for(let i=0;i<30;i++){const a=i/30*Math.PI*2,rx=9.8+(Math.random()-.5)*.8,rz=6.2+(Math.random()-.5)*.65,s=.72+Math.random()*.55;forestProp('photo_boulders',-14+Math.cos(a)*rx,1+Math.sin(a)*rz,1.1*s,.78*s)}
+  for(let i=0;i<22;i++){const a=i/22*Math.PI*2,rx=9.35+(Math.random()-.5)*.65,rz=5.95+(Math.random()-.5)*.55,x=-14+Math.cos(a)*rx,z=1+Math.sin(a)*rz,s=.55+Math.random()*.22;forestProp('photo_shrubs',x,z,.88*s,.86*s)}
+  const cabinWall=add(new T.BoxGeometry(4.4,2.6,3.2),'#5b4630',12,1.3,-6,2.2);cabinWall.visible=false;const cabinRoof=add(new T.ConeGeometry(3.6,1.5,4),'#3b2a1a',12,3.35,-6);cabinRoof.visible=false;cabinRoof.rotation.y=Math.PI/4;forestProp('photo_cabin',12,-6,6.8,4.65);
+  const truckBody=add(new T.BoxGeometry(3.4,1.6,1.8),'#556b2f',13,.9,-23,1.8);truckBody.visible=false;const truckCab=add(new T.BoxGeometry(1.2,1.2,1.7),'#44541f',15.1,.7,-23);truckCab.visible=false;forestProp('photo_truck',13,-23,5.25,2.85);
+  tree(-2,-29,3.4);
+  add(new T.CylinderGeometry(.5,.6,.6,10),'#4a3520',-18,.3,-24,.6);
+  const lockbox=add(new T.BoxGeometry(1,.8,.8),'#8d99a6',14,.4,-42,.8);lockbox.visible=false;forestProp('photo_crate',14,-42,1.3,1.0);
+  dcam=[add(new T.BoxGeometry(.5,.8,.4),'#2d3b2d',-6,.9,-38),add(new T.BoxGeometry(.2,.2,.2),'#ff3333',-6,1.2,-37.8)];
+  [-1.6,0,1.6].forEach(x=>O2.push({x,z:-48,r:1.1,g:1}));
+  gateBar=add(new T.BoxGeometry(4.8,3,.15),'#3c4650',0,1.5,-48);
+  [-2.6,2.6].forEach(x=>add(new T.BoxGeometry(.3,3.6,.3),'#222a36',x,1.8,-48));
+  COV.forEach(c=>{const cover=add(new T.BoxGeometry(1.1,1,1.1),'#6b4f2a',c[0],.5,c[1],.8,{cv:1});cover.visible=false;forestProp('photo_crate',c[0],c[1],1.48,1.12)});
+  uvG=new T.Group();uvG.visible=false;W.add(uvG);
+  const dot=(x,z,c)=>{const m=new T.Mesh(new T.SphereGeometry(.16,8,6),new T.MeshBasicMaterial({color:c}));m.position.set(x,.35,z);uvG.add(m)};
+  [WP,BR[1]].forEach(L=>{for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4);for(let k=0;k<n;k++)dot(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,0x22d3ee)}});
+  [-12,-15,-18].forEach(x=>dot(x,-24,0xef4444));
+  const nt=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex(128,128,g=>{g.fillStyle='#22d3ee';g.font='bold 100px monospace';g.textAlign='center';g.fillText('9',64,100)}),transparent:true}));nt.position.set(-2,1.6,-28.35);uvG.add(nt);
+  G2=[mkG([0,1,2,3,4,5]),mkG([6,7,8,9,10,11,12]),mkG([0,1,2,3,4,5],1),mkG([6,7,8,9,10,11,12],1)];
+  O2.forEach(o=>{o.x*=SC;o.z*=SC;o.r*=SC});OB2.forEach(o=>{o.x*=SC;o.z*=SC;o.r*=SC});
+}
+function toggleUV(){
+  if(mode!='l2'||S.over)return;
+  if(!S.uv)return toast('You need the UV lamp from Level 1.');
+  S.uvOn=!S.uvOn;uvG.visible=S.uvOn;hemi2.intensity=S.uvOn?.3:.75;
+  const c=S.uvOn?0x1a1030:0x151d33;sc2.background.setHex(c);sc2.fog.color.setHex(c);
+  $('uv-btn').textContent='🔦 UV '+(S.uvOn?'ON':'off');hud();
+}
+addEventListener('keydown',e=>{if(e.key.toLowerCase()=='u')toggleUV()});
+
+function startL2(){
+  closeMenu();l2HintKey='kit';l2HintElapsed=0;l2HintShown=false;l2HintRead=false;
+  try{localStorage.setItem('peL2','1')}catch(e){}
+  S.t1=Math.round(DF().t1-S.timeLeft);S.lvl=2;S.timeLeft=DF().t2;S.f=S.diff=='easy'?{scope:true}:{};if(S.diff=='easy')setTimeout(()=>toast('Easy mode: the logbook is already checked. Lock digit “wheels” = 2.'),900);S.alarm=0;S.cd=0;S.cd2=0;S.over=false;S.dials=[0,0,0,0];S.uvOn=false;
+  if(!sc2)buildL2();
+  sc2.add(H.g);H.g.visible=true;H.g.position.set(0,0,22*SC);H.g.rotation.y=Math.PI;
+  S.jail=0;S.prot=0;S.live=false;$('jail').style.display='none';dcam.forEach(m=>m.visible=S.diff=='hard');
+  G2.forEach(k=>{k.i=k.x2?Math.floor(k.r.length/2):1;k.d=k.x2?-1:1;const w=k.r[k.x2?k.i:0];k.x=w[0];k.z=w[1];k.ch=0;k.gp.scale.set(DF().cr*.9/5.5,1,DF().cr*.9/5.5);k.on=!k.x2||S.diff=='hard';k.h.g.visible=k.gp.visible=k.on});
+  zoomFactor=targetZoom=1.18;firstPerson=false;document.body.classList.remove('fp-mode');roomOverview=false;camTarget.active=false;
+  cam.position.set(0,5.3,22*SC+7.8);camTarget.curLook.set(0,1,22*SC-1);
+  mode='l2';
+  ['cam-btn','ov-btn'].forEach(i=>$(i).hidden=false);$('cam-btn').textContent='👁️ Ego-View';$('ov-btn').textContent='🏢 Whole Room';$('ov-btn').hidden=true;$('lookpad').hidden=true;document.body.classList.remove('fp-mode');$('uv-btn').hidden=false;$('uv-btn').textContent='🔦 UV off';$('clue-tracker').hidden=false;updateHint2UI();toggleCam(true);
+  open('<h2>🌲 Level 2: Forbidden Forest</h2><p>The door opens into a misty, densely wooded forest at dusk. A broad lake, ferny undergrowth and old trails surround Pure Earth’s hidden <b>Secret Depot</b> behind the trees. Collect four lock digits (<b>water · paper · wheels · glow</b>), crack the <b>depot lockbox</b>, and open the <b>extraction gate</b> in the north.</p><ul><li>Two guards patrol with changing routes. Their light cone sees you unless you <b>stand still</b>.</li><li>Wrong answers and being spotted trigger an <b>alarm</b>: both guards run to your position.</li><li>Tap <b>Ego-View</b> to play in first person: the left joystick moves, the right <b>BLICK</b> pad turns your head. The camera starts farther back for a wider forest view.</li><li>The trail is not obvious. Use the <b>UV lamp</b> (button or key U): cyan = trail, red = danger.</li></ul><button class="btn" onclick="shut()">Enter the forest</button>');
+}
+const lockStr=()=>[[S.f.bach,4],[S.f.cert,8],[S.f.scope,2],[S.f.uvtree,9]].map(a=>a[0]?a[1]:'_').join(' - ');
+function hud2(){
+  const f=S.f||{},it=[S.uv?'🔦 UV lamp':'',f.kit?'🧪 Test kit':'',f.batt?'🔋 Battery':'',f.fuse?'🔌 Fuse':''].filter(Boolean);
+  $('h1').textContent='Inventory: '+it.join(' · ');
+  $('h2').textContent='Lockbox: '+lockStr();
+  $('cf').textContent='📋 Case file '+T2.filter(t=>f[t[1]]).length+'/'+T2.length;
+}
+function casefile2(){
+  const nx=T2.find(t=>!S.f[t[1]]);
+  open('<h2>Case file: Forest</h2><ul class="t">'+T2.map(t=>'<li>'+(S.f[t[1]]?'✅':'⬜')+' '+t[0]+'</li>').join('')+'</ul><p class="mut">Lockbox digits: <b>'+lockStr()+'</b> (water · paper · wheels · glow)</p>'+(nx?'<button class="btn" onclick="hint2()">💡 Hint (−'+DF().hn+' s)</button>':'')+'<div id="hd"></div>');
+}
+function hint2(){const k=T2.find(t=>!S.f[t[1]])[1];S.timeLeft=Math.max(0,S.timeLeft-DF().hn);$('hd').innerHTML='<div class="mail">'+H2[k]+'</div>'}
+function updateHint2UI(){const ct=$('clue-tracker'),step=T2.find(t=>!S.f[t[1]]);if(!ct||S.lvl!==2||!step){if(ct)ct.hidden=true;return}ct.hidden=false;const ready=l2HintShown;ct.className=ready?'urgent':'locked';$('ct-title').textContent=ready?'HINT READY':'NEXT HINT IN';$('ct-body').textContent=ready?'💡 Tap to '+(l2HintRead?'read again':'view the hint'):'🔒 Next hint in '+fmt(Math.max(0,Math.ceil(60-l2HintElapsed)));ct.querySelector('.ct-sub').textContent='About: '+step[0]}
+function requestHint2(){const step=T2.find(t=>!S.f[t[1]]);if(!step)return;if(!l2HintShown)return open('<h2>💡 Forest hint</h2><p>The next hint for <b>'+step[0]+'</b> unlocks in <b>'+fmt(Math.max(0,Math.ceil(60-l2HintElapsed)))+'</b>.</p><button class="btn" onclick="shut()">Keep exploring</button>');l2HintRead=true;updateHint2UI();open('<h2>💡 Forest hint</h2><div class="mail">'+H2[step[1]]+'</div><p class="mut">The next objective gets its own hint timer.</p><button class="btn" onclick="shut()">Back to the forest</button>')}
+function win2(k){
+  S.f[k]=true;sfx('ok');
+  $('fb').innerHTML='<p><span class="stamp green">EVIDENCE SECURED</span></p><p class="good">'+OKM[k]+'</p><button class="btn" onclick="shut()">Continue</button>';
+  document.querySelectorAll('#ov input,#ov .w').forEach(e=>e.disabled=true);
+  document.querySelectorAll('#ov .btn').forEach(e=>{if(!e.closest('#fb'))e.disabled=true});
+  hud();
+}
+function bad2(m){const p=H.g.position;S.timeLeft=Math.max(0,S.timeLeft-DF().er);alarmAt(p.x,p.z);no(m+' −'+DF().er+' s + ALARM! Guards are heading your way.')}
+function chk(k,inp,ans){$(inp).value.trim()==ans?win2(k):bad2('That is not right.')}
+function togC(i){if(S.f.cert)return;sfx('beep');cs.has(i)?cs.delete(i):cs.add(i);$('ce'+i).classList.toggle('sel')}
+function chkC(){cs.size==2&&cs.has(0)&&cs.has(3)?(S.f.batt=true,win2('cert')):bad2('Check each certificate again: registry, serial, issuer.')}
+function secretSkip(){if(mode!='play'||!S||S.lvl!=1||S.open)return;open('<h2>🔧 Test mode</h2><input type="password" id="sk" placeholder="Code" autocomplete="off" onkeydown="if(event.key===\'Enter\')secretGo()"><button class="btn" onclick="secretGo()">OK</button>');setTimeout(()=>{const e=$('sk');if(e)e.focus()},100)}
+function secretGo(){if(btoa($('sk').value.trim())==='NzM5MQ==='.slice(0,8)){S.uv=true;S.exit=true;startL2()}else no('Wrong code.')}
+function togS(i){if(S.f.scope)return;sfx('beep');cs.has(i)?cs.delete(i):cs.add(i);$('se'+i).classList.toggle('sel')}
+function chkS(){cs.size==2&&cs.has(1)&&cs.has(3)?win2('scope'):bad2('Look at the vehicle: which shipments were flown?')}
+function chkL(){
+  if(S.dials.join('')=='4829'){S.f.fuse=true;sfx('ok');$('fb').innerHTML='<p><span class="stamp green">LOCKBOX OPEN</span></p><p class="good">Inside: a <b>🔌 fuse</b> and a note: “Gate: fuse + battery, then send the signal.”</p><button class="btn" onclick="shut()">Continue</button>';hud()}
+  else bad2('Wrong combination!');
+}
+function gStep(n){
+  sfx('key');$('g'+n).disabled=true;$('g'+n).textContent='✅ '+$('g'+n).textContent;
+  if(n<2)$('g'+(n+1)).disabled=false;
+  else{S.f.gate=true;gateBar.position.y=4.4;toast('🚪 The gate opens! Run north!');$('fb').innerHTML='<p class="good">Signal sent. The gate rolls open. Run through before the guards arrive!</p><button class="btn" onclick="shut()">Go!</button>';hud()}
+}
+function i2(id){
+  const f=S.f,cl='<button class="btn" onclick="shut()">Close</button>';
+  if(id=='crate'){f.kit=true;hud();return open('<h2>Supply crate</h2><p>Inside: a <b>🧪 water test kit</b> (nitrate strips) and two crumpled notes.</p>'+(S.diff=='easy'?'':'<div class="mail">📝 “Depot lockbox: factory default <b>1-1-1-1</b>.”</div>')+'<div class="mail">📝 “Gate radio needs <b>battery + fuse</b>. Battery: ranger cabin. Fuse: lockbox.”</div>'+cl)}
+  if(id=='creek'){
+    if(!f.kit)return open('<h2>Forest lake</h2><p>The water looks clear, but you cannot measure anything without a test kit. Reeds and a shallow gravel shelf make it easy to collect a sample from the shore.</p>'+cl);
+    const R=[[1,2.1,7.2],[2,2.4,7.1],[3,2.2,7.3],[4,31.5,6.4],[5,29.8,6.5]];
+    return open('<h2>Forest lake water samples</h2>'+(f.bach?'<p><span class="stamp green">✓ DONE</span></p>':'')+'<div class="mail">Pure Earth website: “Our spring water: nitrate always below <b>10 mg/L</b>.” The plant’s outfall pipe enters the lake upstream of the eastern shore.</div><table><tr><th>Sample (upstream → downstream)</th><th>Nitrate mg/L</th><th>pH</th></tr>'+R.map(r=>'<tr'+(S.diff=='easy'&&r[1]>10?' style="color:#b91c1c;font-weight:700"':'')+'><td>'+r.join('</td><td>')+'</td></tr>').join('')+'</table><p>Which sample is the <b>first</b> one above the 10 mg/L claim? That number is the lock digit <b>water</b>.'+(S.diff=='easy'?' <i>Red rows are above the limit.</i>':'')+'</p><input type="number" id="a1" placeholder="Sample number"><button class="btn" onclick="chk(\'bach\',\'a1\',4)">Check</button>');
+  }
+  if(id=='cabin'){
+    if(S.diff=='easy'&&!f.cert){f.batt=true;f.cert=true;sfx('ok');hud();return open('<h2>Ranger cabin</h2><div class="mail">In Easy mode the ranger has already checked the offset certificates. You take the <b>🔋 radio battery</b>. Lock digit “paper” = <b>8</b>.</div>'+cl)}
+    const C=[['Green Valley Reforestation','5,000 t · serial GV-2201 · independent registry'],(S.diff=='easy'?['Quick-Green Certificates','2,000 t · no registry · no serial number']:['Blue Sky Wind Farm','4,000 t · serial GV-2201 (same number!) · registry']),['Pure Earth Eco Seal','9,000 t · issued by Pure Earth itself'],['Northern Peat Project','3,000 t · serial NP-0917 · independent registry']];
+    window.cs=new Set(f.cert?[0,3]:[]);
+    return open('<h2>Ranger cabin: offset certificates</h2>'+(f.cert?'<p><span class="stamp green">✓ DONE</span></p>':'')+'<div class="mail">Claim: “<b>Carbon neutral</b>: 120,000 t CO₂ offset.” Mark the <b>valid</b> certificates (independent registry, unique serial, not self-issued).</div>'+C.map((c,i)=>'<button class="w'+(f.cert&&(i==0||i==3)?' sel':'')+'" id="ce'+i+'" style="display:block;width:100%;text-align:left" onclick="togC('+i+')"><b>'+c[0]+'</b><br><span class="mut">'+c[1]+'</span></button>').join('')+'<p class="mut">Mark all valid certificates. The registry stamp on the right ones shows the lock digit <b>paper</b>.</p><button class="btn" onclick="chkC()">Check</button>');
+  }
+  if(id=='truck'){
+    window.cs=new Set(f.scope?[1,3]:[]);return open('<h2>Abandoned truck: Scope-3 logbook</h2>'+(f.scope?'<p><span class="stamp green">✓ DONE</span></p>':'')+'<div class="mail">Claim: “<b>Zero air freight</b> in our supply chain.”</div>'+['Rail · 20 t · Hamburg → Munich','Plane · 2 t · Shanghai → Leipzig','Truck · 12 t · Leipzig → Berlin','Cargo flight · 1 t · Dubai → Frankfurt','Container ship · 40 t · Rotterdam → Hamburg'].map((t,i)=>'<button class="w'+(f.scope&&(i==1||i==3)?' sel':'')+'" id="se'+i+'" style="display:block;width:100%;text-align:left" onclick="togS('+i+')">'+(i+1)+'. '+(S.diff=='easy'&&(i==1||i==3)?'✈️ ':'')+t+'</button>').join('')+'<p class="mut">Mark the shipments that were really flown. Their customs stamp shows the lock digit <b>wheels</b>.</p><button class="btn" onclick="chkS()">Check</button>');
+  }
+  if(id=='tree9'){
+    if(!S.uvOn)return open('<h2>Scratched tree</h2><p>An ordinary tree. The bark is scratched, but it is far too dark to read.</p><p class="mut">Tip: the UV lamp from Level 1 (button or key U).</p>'+cl);
+    f.uvtree=true;hud();return open('<h2>Scratched tree</h2><div class="mail">🔦 Under UV light a glowing <b>9</b> appears in the bark, with Daniel’s note: “glow = last digit”.</div>'+cl);
+  }
+  if(id=='cam2'){
+    S.live=true;const first=!f.trap2;
+    if(first){f.trap2=true;const p=H.g.position;S.timeLeft=Math.max(0,S.timeLeft-DF().er);alarmAt(p.x,p.z)}
+    return open('<h2>Trail camera</h2>'+(first?'<p class="bad">📡 The camera flashes and sends a signal: ALARM! −'+DF().er+' s</p>':'')+'<div class="mail">📝 “Gate override PIN: 0-0-0-0. Press the red button.”</div>'+cl);
+  }
+  if(id=='stump'){
+    S.live=true;const first=!f.trap;
+    if(first){f.trap=true;const p=H.g.position;S.timeLeft=Math.max(0,S.timeLeft-DF().er);alarmAt(p.x,p.z)}
+    return open('<h2>Old stump</h2>'+(first?'<p class="bad">📡 A motion sensor beeps: ALARM! −'+DF().er+' s</p>':'')+'<div class="mail">📝 “Lockbox code: 7-7-7-7”</div>'+cl);
+  }
+  if(id=='lock'){
+    if(f.fuse)return open('<h2>Depot lockbox</h2><p><span class="stamp green">✓ OPEN</span></p><p>You already took the 🔌 fuse.</p>'+cl);
+    return open('<h2>Depot lockbox</h2><p>Four-wheel lock. Engraved: <i>water · paper · wheels · glow</i></p><div class="mail">Digits found: <b>'+lockStr()+'</b></div><div class="dials">'+[0,1,2,3].map(i=>'<div class="dial"><button onclick="spinDial('+i+',1)">▲</button><div id="dl'+i+'">'+S.dials[i]+'</div><button onclick="spinDial('+i+',-1)">▼</button></div>').join('')+'</div><button class="btn" onclick="chkL()">Open lockbox</button>');
+  }
+  if(id=='gate'){
+    if(f.gate)return open('<h2>Extraction gate</h2><p><span class="stamp green">✓ OPEN</span></p><p>Run north!</p>'+cl);
+    const miss=[!f.batt?'🔋 Radio battery (ranger cabin)':'',!f.fuse?'🔌 Fuse (depot lockbox)':''].filter(Boolean);
+    if(miss.length)return open('<h2>Extraction gate</h2><p class="bad">The radio panel is dead.</p><div class="mail">Missing:<br><b>'+miss.join('<br>')+'</b></div>'+cl);
+    return open('<h2>Extraction gate</h2><p>Assemble the radio panel in order:</p><button class="btn alt" id="g0" onclick="gStep(0)">1 · Insert the fuse</button><button class="btn alt" id="g1" onclick="gStep(1)" disabled>2 · Connect the battery</button><button class="btn alt" id="g2" onclick="gStep(2)" disabled>3 · Send the extraction signal</button>');
+  }
+}
+function gUpd(k,dt){
+  if(S.open&&!S.live)return;let tx,tz,sp=DF().gs*.95;
+  const sameChaseAlarm=k.ignoreUntilClear&&Math.abs(S.alx-k.chaseX)<.03&&Math.abs(S.alz-k.chaseZ)<.03;
+  if(k.ch>0){k.ch=Math.max(0,k.ch-dt);if(k.ch>0){tx=H.g.position.x;tz=H.g.position.z;sp=DF().ch}else{
+    k.ignoreUntilClear=true;
+    if(Math.abs(S.alx-k.chaseX)<.03&&Math.abs(S.alz-k.chaseZ)<.03&&!G2.some(g=>g!==k&&g.ch>0))S.alarm=0;
+    S.prot=Math.max(S.prot||0,4);toast('🔦 The guard lost your trail. You have 4 s of protection.');
+    const w=k.r[k.i];tx=w[0];tz=w[1];
+  }}else if(S.alarm>0&&!sameChaseAlarm){tx=S.alx;tz=S.alz;sp*=1.7}else{const w=k.r[k.i];tx=w[0];tz=w[1]}
+  const dx=tx-k.x,dz=tz-k.z,d=Math.hypot(dx,dz)||.0001;
+  if(d<.6&&!(k.ch>0)){
+    if(S.alarm>0&&!sameChaseAlarm)k.a+=dt*2.2;
+    else{k.i+=k.d;if(k.i<0||k.i>=k.r.length){k.d*=-1;k.i+=2*k.d}else if(Math.random()<.15)k.d*=-1}
+  }else{k.x+=dx/d*sp*dt;k.z+=dz/d*sp*dt;k.a=Math.atan2(dz,dx)}
+  O2.forEach(o=>{if(o.g&&S.f.gate)return;const ox=k.x-o.x,oz=k.z-o.z,od=Math.hypot(ox,oz),om=o.r+.5;if(od<om&&od>0){k.x=o.x+ox/od*om;k.z=o.z+oz/od*om}});k.h.g.position.set(k.x,0,k.z);k.h.g.rotation.y=Math.atan2(Math.cos(k.a),Math.sin(k.a));k.gp.position.set(k.x,0,k.z);k.gp.rotation.y=-k.a;
+  const s=d>=.6?Math.sin(performance.now()/260)*.6:0;k.h.L[0].rotation.x=s;k.h.L[1].rotation.x=-s;k.h.A[0].rotation.x=-s*.7;k.h.A[1].rotation.x=s*.7;
+}
+function loop2(dt){
+  const p=H.g.position,f=S.f;
+  const nextTip=T2.find(t=>!f[t[1]]);
+  if(nextTip){if(l2HintKey!==nextTip[1]){l2HintKey=nextTip[1];l2HintElapsed=0;l2HintShown=false;l2HintRead=false}if(!l2HintShown){l2HintElapsed+=dt;if(l2HintElapsed>=60){l2HintShown=true;toast('A new forest hint is ready in the clue box.')}}updateHint2UI()}else $('clue-tracker').hidden=true
+  zoomFactor+=(targetZoom-zoomFactor)*Math.min(1,dt*10);
+  if(S.timeLeft>0){
+    S.timeLeft=Math.max(0,S.timeLeft-dt);
+    const te=$('htimer');te.textContent='⏱️ '+String(Math.floor(S.timeLeft/60)).padStart(2,'0')+':'+String(Math.floor(S.timeLeft%60)).padStart(2,'0');
+    te.className=S.timeLeft<90||S.alarm>0?'chip timer low':'chip timer';
+  }else if(!S.over)gameOver();
+  S.cd=Math.max(0,S.cd-dt);jailTick(dt);if(S.alarm>0&&!(S.open&&!S.live))S.alarm-=dt;
+  let ix=J.x+(K.ArrowRight||K.d?1:0)-(K.ArrowLeft||K.a?1:0),iz=J.y+(K.ArrowDown||K.s?1:0)-(K.ArrowUp||K.w?1:0);
+  if(K.q)fpYaw+=2.1*dt;if(K.e)fpYaw-=2.1*dt;
+  if(firstPerson&&lookPointer!==null&&!S.open){fpYaw-=lookStick.x*.9*dt;fpPitch=Math.max(-.72,Math.min(.72,fpPitch-lookStick.y*.55*dt))}
+  const l=Math.hypot(ix,iz);let mv=false;
+  if(!S.open&&!S.over&&!(S.jail>0)&&l>.12){
+    mv=true;ix/=l;iz/=l;const n=Math.min(l,1);
+    let vx=ix,vz=iz;if(firstPerson){const fx=Math.sin(fpYaw),fz=Math.cos(fpYaw),rx=-Math.cos(fpYaw),rz=Math.sin(fpYaw);vx=fx*(-iz)+rx*ix;vz=fz*(-iz)+rz*ix}
+    p.x=Math.max(-22*SC,Math.min(22*SC,p.x+vx*n*4.4*dt));p.z=Math.max(-51*SC,Math.min(26*SC,p.z+vz*n*4.4*dt));
+    O2.forEach(o=>{if(o.g&&f.gate)return;const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz),m=o.r+.32;if(d<m&&d>0){p.x=o.x+dx/d*m;p.z=o.z+dz/d*m}});
+    if(!firstPerson)H.g.rotation.y=Math.atan2(vx,vz);walk+=dt*9;
+  }
+  const sw=mv?Math.sin(walk)*.7:0;H.L[0].rotation.x=sw;H.L[1].rotation.x=-sw;H.A[0].rotation.x=-sw*.8;H.A[1].rotation.x=sw*.8;
+  if(firstPerson){H.g.visible=false;const eye=1.72+(mv?Math.sin(walk*2)*.025:0);cam.position.set(p.x,eye,p.z);cam.lookAt(p.x+Math.sin(fpYaw)*Math.cos(fpPitch),eye+Math.sin(fpPitch),p.z+Math.cos(fpYaw)*Math.cos(fpPitch))}
+  else{H.g.visible=true;const dp=new T.Vector3(p.x,Math.max(2.1,6.4*zoomFactor),p.z+9.4*zoomFactor),dl=new T.Vector3(p.x,1.05,p.z-1);cam.position.lerp(dp,Math.min(1,dt*6));camTarget.curLook.lerp(dl,Math.min(1,dt*6));cam.lookAt(camTarget.curLook)}
+  lakeRipple.forEach((r,i)=>{const pulse=1+.045*Math.sin(performance.now()*.00065+i*2);r.scale.set((1.6+i*.8)*pulse,(1.05+i*.45)*pulse,1);r.material.opacity=.12+.08*(.5+.5*Math.sin(performance.now()*.0008+i))});
+  const wind=performance.now()*.00035;forestCanopies.forEach((c,i)=>{c.rotation.y=Math.sin(wind+(c.userData.phase||i))*.018});
+  const cv=O2.some(o=>o.cv&&Math.hypot(p.x-o.x,p.z-o.z)<o.r+1.1),hid=(S.open&&!S.live)||(!mv)||S.jail>0||S.prot>0;
+  G2.forEach(k=>{
+    if(!k.on)return;gUpd(k,dt);
+    const d=Math.hypot(p.x-k.x,p.z-k.z)||.01,dx=(p.x-k.x)/d,dz=(p.z-k.z)/d;
+    if(k.ch>0&&d<1.4&&!S.jail&&!(S.prot>0)&&!S.over){jailOn();k.ch=0;return}
+    if(S.over||hid)return;
+    const seesPlayer=d<DF().cr*.9&&dx*Math.cos(k.a)+dz*Math.sin(k.a)>(DF().cw>.4?.85:.88);
+    if(k.ignoreUntilClear&&d>=DF().cr*.9)k.ignoreUntilClear=false;
+    if(S.cd<=0&&!(S.prot>0)&&!(S.jail>0)&&!k.ignoreUntilClear&&seesPlayer){S.cd=5;k.ch=5;k.chaseX=p.x;k.chaseZ=p.z;S.timeLeft=Math.max(0,S.timeLeft-DF().sp);alarmAt(p.x,p.z);toast('🔦 Spotted! −'+DF().sp+' s + ALARM. The guard chases for 5 s; leave its detection range!')}
+  });
+  let b=null,bd=2.3;OB2.forEach(o=>{if((o.hd&&S.diff!='hard')||(o.ez&&S.diff=='easy'))return;const d=Math.hypot(o.x-p.x,o.z-p.z)-o.r;if(d<bd){bd=d;b=o}});S.near=b;
+  const a=$('act');
+  if(b&&!S.open&&!S.over){const dn=!!f[DK[b.id]];a.style.display='block';a.className=dn?'done-act':'';a.textContent=(dn?'✅ Inspect again: ':'🔍 Examine: ')+b.l}else a.style.display='none';
+  if(f.gate&&p.z<-49.5*SC&&!S.won){S.won=true;S.open=false;ending()}
+}
+
+intro();addDiff();loop();
+</script>
+</body>
+</html>
